@@ -1,7 +1,9 @@
-// Merkelapp som bare vises på testsiden (test--….netlify.app)
-if(location.hostname.startsWith('test--')){
-  const m=document.createElement('p');m.id='testmerke';m.textContent='Testversjon. Endringer i listen gjelder også den ekte siden.';
-  m.style.cssText='padding:8px 20px;text-align:center;font-weight:700;background:#1a2140;color:#fff';
+// Den ekte siden har ingen '--' i adressen. Alle testversjoner har det, og bruker sin egen liste.
+const TEST=location.hostname.includes('--');
+const samling=navn=>TEST?'test/data/'+navn:navn;
+if(TEST){
+  const m=document.createElement('p');m.id='testmerke';m.textContent='Testversjon med egen liste. Ingenting her påvirker den ekte siden.';
+  m.style.cssText='margin:0;padding:8px 20px;text-align:center;font-weight:700;background:#1a2140;color:#fff';
   document.body.prepend(m);
 }
 {
@@ -18,7 +20,7 @@ const note=t=>{$('note').textContent=t;$('note').hidden=!t};
 function toast(m,fn){$('t-m').textContent=m;undoFn=fn||null;$('undo').hidden=!fn;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,fn?8000:4500)}
 // Én skriving om gangen per punkt
 function save(id,fn){
-  const p=(chain[id]||Promise.resolve()).then(()=>fn(FB.doc(db,'items',id)));
+  const p=(chain[id]||Promise.resolve()).then(()=>fn(FB.doc(db,samling('items'),id)));
   chain[id]=p.catch(()=>{});
   return p.then(()=>true,e=>{toast(e?.code==='permission-denied'?'Ble ikke lagret. Du har kanskje ikke redigeringstilgang.':'Ble ikke lagret. Prøv igjen.');return false});
 }
@@ -70,7 +72,7 @@ const vals=()=>Object.fromEntries(FIELDS.map(k=>[k,$('e-'+k).value.trim()]));
 
 $('add').onsubmit=async e=>{e.preventDefault();const title=$('new-title').value.trim();if(!title||!db)return;
   const doc={title,cat:$('new-cat').value,at:Date.now(),done:'',joined:{[me]:myName()}};
-  $('new-title').value='';const id=FB.doc(FB.collection(db,'items')).id;
+  $('new-title').value='';const id=FB.doc(FB.collection(db,samling('items'))).id;
   filter=filter==='gjort'?'alle':filter;$('q').value='';
   if(!await save(id,r=>FB.setDoc(r,doc))&&!$('new-title').value){$('new-title').value=title}};
 $('ideas').onclick=e=>{if(e.target.tagName==='BUTTON'){$('new-title').value=e.target.textContent;$('new-title').focus()}};
@@ -98,28 +100,28 @@ async function refresh(){
   me=user?.uid||null;
   if(user){
     // Bare eieren får lese hele oversikten over redaktører
-    isOwner=await new Promise(ok=>{stopPeople=FB.onSnapshot(FB.collection(db,'editors'),s=>{if(my===round&&!s.metadata.fromCache){people(s.docs.map(d=>d.id));ok(true)}},()=>ok(false))});
+    isOwner=await new Promise(ok=>{stopPeople=FB.onSnapshot(FB.collection(db,samling('editors')),s=>{if(my===round&&!s.metadata.fromCache){people(s.docs.map(d=>d.id));ok(true)}},()=>ok(false))});
     if(my!==round)return;
-    canEdit=isOwner||await FB.getDoc(FB.doc(db,'editors',mail())).then(s=>s.exists(),()=>false);
+    canEdit=isOwner||await FB.getDoc(FB.doc(db,samling('editors'),mail())).then(s=>s.exists(),()=>false);
     if(my!==round)return;
     $('share').hidden=!isOwner;
   }
   if(!canEdit&&!isOpen){$('dlg').close();
     return hide('Listen er privat',user?'Du har ikke tilgang ennå. Be eieren av listen legge til '+mail()+'.':'Logg inn med Google-kontoen du er invitert med for å se listen.')}
   note(canEdit?'':user?'Du ser på listen. Be eieren legge til '+mail()+' hvis du skal kunne redigere.':'Du ser på listen. Er du invitert til å redigere, kan du logge inn.');
-  stopItems=FB.onSnapshot(FB.collection(db,'items'),s=>{if(my!==round)return;loaded=true;items=s.docs.map(x=>({id:x.id,d:x.data()}));draw()},
+  stopItems=FB.onSnapshot(FB.collection(db,samling('items')),s=>{if(my!==round)return;loaded=true;items=s.docs.map(x=>({id:x.id,d:x.data()}));draw()},
     ()=>{if(my===round){canEdit=false;$('dlg').close();hide('Får ikke hentet listen','Du har kanskje ikke tilgang lenger. Last siden på nytt for å prøve igjen.')}});
 }
 function people(list){
   $('people').replaceChildren(...list.map(m=>{const li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('button');s.textContent=m;b.textContent='Fjern';b.setAttribute('aria-label','Fjern '+m);
-    b.onclick=()=>FB.deleteDoc(FB.doc(db,'editors',m)).catch(fail);li.append(s,b);return li}));
+    b.onclick=()=>FB.deleteDoc(FB.doc(db,samling('editors'),m)).catch(fail);li.append(s,b);return li}));
 }
 const fail=()=>toast('Ble ikke lagret. Prøv igjen.');
 const inBox=m=>{$('invite').querySelector('input').setCustomValidity(m);$('invite').reportValidity()};
 $('mail').oninput=()=>$('mail').setCustomValidity('');
 $('invite').onsubmit=async e=>{e.preventDefault();const m=$('mail').value.trim().toLowerCase();if(!m||m.includes('/'))return;
-  try{await FB.setDoc(FB.doc(db,'editors',m),{at:Date.now()});$('mail').value=''}catch{inBox('Ble ikke lagret. Prøv igjen.')}};
-$('open').onchange=async()=>{const v=$('open').checked;try{await FB.setDoc(FB.doc(db,'settings','list'),{open:v})}catch{$('open').checked=!v;fail()}};
+  try{await FB.setDoc(FB.doc(db,samling('editors'),m),{at:Date.now()});$('mail').value=''}catch{inBox('Ble ikke lagret. Prøv igjen.')}};
+$('open').onchange=async()=>{const v=$('open').checked;try{await FB.setDoc(FB.doc(db,samling('settings'),'list'),{open:v})}catch{$('open').checked=!v;fail()}};
 $('share').onclick=()=>{$('open').checked=!!isOpen;$('share-dlg').showModal()};
 $('share-close').onclick=()=>$('share-dlg').close();
 $('login').onclick=async()=>{try{const p=new FB.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await FB.signInWithPopup(auth,p)}
@@ -134,7 +136,7 @@ else{
   const slow=setTimeout(()=>note('Får ikke kontakt med databasen. Sjekk nettet, og at Firestore er opprettet i Firebase.'),10000);
   const go=()=>{if(known&&isOpen!==null){clearTimeout(slow);refresh()}};
   FB.onAuthStateChanged(auth,u=>{user=u;known=true;go()});
-  FB.onSnapshot(FB.doc(db,'settings','list'),s=>{const v=s.exists()&&s.data().open===true;if(v===isOpen)return;isOpen=v;$('open').checked=v;
+  FB.onSnapshot(FB.doc(db,samling('settings'),'list'),s=>{const v=s.exists()&&s.data().open===true;if(v===isOpen)return;isOpen=v;$('open').checked=v;
     // En redaktør beholder visningen sin når eieren bytter
     if(canEdit&&loaded)return;go()},
     ()=>{isOpen=false;go()});
