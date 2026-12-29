@@ -26,13 +26,17 @@ function save(id,fn){
 }
 function mk(id){
   const li=document.createElement('li');
-  li.innerHTML=`<button class="tick" data-a="tick"><svg viewBox="0 0 24 24" fill="none" stroke="light-dark(#fff,#08222c)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5L20 7"/></svg></button><h3></h3><button data-a="edit">Rediger</button><div class="body"><p class="meta"></p><p class="txt"></p><p class="mem"></p><div class="foot"><button class="join" data-a="join">Jeg er med</button><span class="who"></span></div></div>`;
-  li.dataset.id=id;return li;
+  li.innerHTML=`<figure hidden><img alt="" loading="lazy"><figcaption></figcaption></figure><button class="tick" data-a="tick"><svg viewBox="0 0 24 24" fill="none" stroke="light-dark(#fff,#08222c)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5L20 7"/></svg></button><h3></h3><button data-a="edit">Rediger</button><div class="body"><p class="meta"></p><p class="txt"></p><p class="mem"></p><div class="foot"><button class="join" data-a="join">Jeg er med</button><span class="who"></span></div></div>`;
+  li.dataset.id=id;const m=li.querySelector('figure img');m.onerror=()=>{m.parentNode.hidden=true;li.classList.remove('has')};return li;
 }
 function fill(li,d){
   const s=c=>li.querySelector(c),set=(c,t)=>{const e=s(c);if(e.textContent!==t)e.textContent=t;e.hidden=!t};
   const done=!!str(d.done),j=joined(d),title=str(d.title)||'Uten tittel';
   li.className=done?'done':'';set('h3',title);
+  const f=s('figure'),m=s('figure img'),b0=BILDER.ok(d.img)?d.img:null;
+  if(b0&&m.getAttribute('src')!==b0.src){f.hidden=false;m.src=b0.src;BILDER.kreditt(s('figcaption'),b0)}
+  if(!b0){f.hidden=true;m.removeAttribute('src')}
+  li.classList.toggle('has',!f.hidden);
   set('.meta',[str(d.cat),str(d.place),done?'Gjort '+fmt(d.done):fmt(d.when)].filter(Boolean).join(' · '));
   set('.txt',str(d.note));set('.mem',str(d.mem));
   set('.who',j.length?j.map(i=>d.joined[i]).join(', ')+' er med':'');
@@ -65,22 +69,41 @@ function edit(id,v){
   const d=items.find(x=>x.id===id)?.d;if(!d&&!v)return;editing=id;
   const s=v||{title:d.title,cat:d.cat,place:d.place,when:d.when,done:d.done,note:d.note,mem:d.mem};
   for(const k of FIELDS)$('e-'+k).value=str(s[k]);
+  const b=BILDER.ok(d?.img)?d.img:null;ePic.tøm(b);$('e-pic-q').value='';
+  if(!b)ePic.finn(str(d.title),str(d.cat),false);
   if(!$('dlg').open)$('dlg').showModal();
 }
 const FIELDS=['title','cat','place','when','done','note','mem'];
 const vals=()=>Object.fromEntries(FIELDS.map(k=>[k,$('e-'+k).value.trim()]));
 
+// ---- Bilder ----
+const nyPic=BILDER.velger($('new-pic')),ePic=BILDER.velger($('e-pic'));
+let picT=0,picFor='';
+const picKey=()=>$('new-title').value.trim()+'|'+$('new-cat').value;
+function nyttBilde(){
+  clearTimeout(picT);const t=$('new-title').value.trim();
+  if(t.length<3){picFor='';nyPic.tøm();$('new-pic').hidden=true;return}
+  picT=setTimeout(()=>{if(picKey()===picFor)return;picFor=picKey();$('new-pic').hidden=false;nyPic.finn(t,$('new-cat').value,true)},700);
+}
+$('new-title').addEventListener('input',nyttBilde);$('new-cat').addEventListener('change',nyttBilde);
+const finnBilde=()=>{const d=items.find(x=>x.id===editing)?.d;ePic.finn($('e-pic-q').value.trim()||$('e-title').value.trim(),$('e-pic-q').value.trim()?'':str(d?.cat),false)};
+$('e-pic-go').onclick=finnBilde;
+$('e-pic-q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finnBilde()}};
+
 $('add').onsubmit=async e=>{e.preventDefault();const title=$('new-title').value.trim();if(!title||!db)return;
   const doc={title,cat:$('new-cat').value,at:Date.now(),done:'',joined:{[me]:myName()}};
-  $('new-title').value='';const id=FB.doc(FB.collection(db,samling('items'))).id;
+  const klar=picFor===picKey()&&(nyPic.valgt||nyPic.rørt),bilde=klar?nyPic.valgt:null;if(bilde)doc.img=bilde;
+  $('new-title').value='';nyttBilde();const id=FB.doc(FB.collection(db,samling('items'))).id;
   filter=filter==='gjort'?'alle':filter;$('q').value='';
-  if(!await save(id,r=>FB.setDoc(r,doc))&&!$('new-title').value){$('new-title').value=title}};
-$('ideas').onclick=e=>{if(e.target.tagName==='BUTTON'){$('new-title').value=e.target.textContent;$('new-title').focus()}};
+  if(!await save(id,r=>FB.setDoc(r,doc))){if(!$('new-title').value)$('new-title').value=title;return}
+  // Rakk ikke forslagene å komme, legges det beste til når det er klart
+  if(!klar)BILDER.forslag(title,doc.cat).then(r=>{if(r[0]&&items.some(x=>x.id===id&&!x.d.img))save(id,q=>FB.updateDoc(q,{img:r[0]}))},()=>{})};
+$('ideas').onclick=e=>{if(e.target.tagName==='BUTTON'){$('new-title').value=e.target.textContent;$('new-title').focus();nyttBilde()}};
 $('list').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||!canEdit)return;const id=b.closest('li').dataset.id,d=items.find(x=>x.id===id)?.d;if(!d)return;
   if(b.dataset.a==='edit')edit(id);
   if(b.dataset.a==='join'&&me)save(id,r=>FB.updateDoc(r,{['joined.'+me]:joined(d).includes(me)?FB.deleteField():myName()}));
   if(b.dataset.a==='tick'){const old=str(d.done);save(id,r=>FB.updateDoc(r,{done:old?'':today()})).then(ok=>ok&&toast(old?'Satt tilbake til gjenstår':'Gjort! Bøtta fylles.',()=>save(id,r=>FB.updateDoc(r,{done:old}))))}};
-$('edit').onsubmit=async e=>{e.preventDefault();const v=vals(),id=editing;if(!v.title)return;if(await save(id,r=>FB.updateDoc(r,v))){$('dlg').close()}};
+$('edit').onsubmit=async e=>{e.preventDefault();const v=vals(),id=editing;if(!v.title)return;if(ePic.rørt)v.img=ePic.valgt||FB.deleteField();if(await save(id,r=>FB.updateDoc(r,v))){$('dlg').close()}};
 $('cancel').onclick=()=>$('dlg').close();
 $('dlg').onclose=()=>{editing=null};
 $('del').onclick=async()=>{const id=editing,d=items.find(x=>x.id===id)?.d;if(!d){$('dlg').close();return}
