@@ -1,3 +1,9 @@
+// Merkelapp som bare vises på testsiden (test--….netlify.app)
+if(location.hostname.startsWith('test--')){
+  const m=document.createElement('p');m.id='testmerke';m.textContent='Testversjon. Endringer i listen gjelder også den ekte siden.';
+  m.style.cssText='padding:8px 20px;text-align:center;font-weight:700;background:#1a2140;color:#fff';
+  document.body.prepend(m);
+}
 {
 const $=i=>document.getElementById(i), CATS=['Reise','Natur','Mat','Kultur','Aktivitet','Annet'];
 const IDEAS=['Se nordlyset fra en hytte','Bade i sjøen i januar','Spise oss gjennom en ny by'];
