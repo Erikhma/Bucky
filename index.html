@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vår bucket list</title>
+<meta name="description" content="Ting vi har lyst til å gjøre sammen.">
+<meta property="og:title" content="Vår bucket list">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--sun:light-dark(#ffd23f,#0b4a5e);--sunink:light-dark(#1a2140,#fff6d8);--bg:light-dark(#ffffff,#08222c);--ink:light-dark(#1a2140,#eef7f7);--soft:light-dark(#565d78,#a9c3c9);--line:light-dark(#dcdfe8,#24505d);--card:light-dark(#ffffff,#0e303c);--sea:light-dark(#1565d8,#6cb6ff);--wash:light-dark(#e4f0ff,#123f5c);--red:light-dark(#d42a20,#ff7d70);--btn:#d42a20}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Nunito Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:Fredoka,'Nunito Sans',system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0}
+p{margin:0}[hidden]{display:none!important}
+.in{max-width:1000px;margin:auto;padding-inline:20px}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;min-height:46px;padding:9px 13px;border:2px solid var(--line);border-radius:12px;background:var(--card)}
+button{min-height:44px;padding:8px 16px;border:2px solid var(--line);border-radius:12px;background:var(--card);font-weight:700;cursor:pointer}
+button.go{background:var(--btn);border-color:var(--btn);color:#fff}
+:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--sun);color:var(--sunink)}
+#bar{max-width:1000px;margin:auto;padding-inline:20px}
+header .in{display:grid;grid-template-columns:minmax(0,1fr) clamp(140px,34vw,290px);gap:20px;align-items:center;padding-block:26px 0}
+h1{font-size:clamp(34px,7vw,52px)}
+header .big{font-size:clamp(20px,3.6vw,28px);margin-top:14px}
+header p{max-width:36ch}#sub{margin-top:6px}
+header svg{display:block;width:100%}
+#water{transition:transform .9s cubic-bezier(.3,1.3,.5,1)}
+</style>
+<style>
+#bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center;padding-top:14px}#bar span{margin-right:auto;overflow-wrap:anywhere;font-size:14px}
+#bar button{background:light-dark(#fff,#08222c);color:light-dark(#1a2140,#eef7f7);border-color:transparent}
+#people{list-style:none;margin:0;padding:0}#people li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#acc{display:grid;gap:16px}#acc h2{font-size:26px}#acc h3{font-size:19px}#invite{display:flex;gap:10px;align-items:end}#invite label{flex:1}
+.sw{display:flex;gap:12px;align-items:center;font-size:16px}.sw input{width:24px;min-height:24px;height:24px;flex:none;margin:0;accent-color:var(--btn)}
+</style>
+<header><div id="bar"><span id="whoami"></span><button id="share" hidden>Tilgang</button><button id="login" hidden>Logg inn med Google</button><button id="logout" hidden>Logg ut</button></div><div class="in">
+<div><h1>Vår bucket list</h1><p class="big" id="count" aria-live="polite">Henter listen …</p><p id="sub">Bøtta fylles for hver ting vi gjør sammen.</p></div>
+<svg viewBox="0 0 290 270" aria-hidden="true">
+<defs><clipPath id="inn"><path d="M58 92H232L212 238Q210 248 198 248H92Q80 248 78 238Z"/></clipPath><linearGradient id="sj" x2="0" y2="1"><stop stop-color="#38a3ff"/><stop offset="1" stop-color="#1558c9"/></linearGradient></defs>
+<path d="M0 252Q70 232 145 246T290 240V270H0Z" fill="#f0a92e"/><ellipse cx="164" cy="254" rx="100" ry="9" fill="#b97512"/>
+<path d="M48 86C40-14 250-14 242 86" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+<path d="M44 82H246L223 242Q220 258 202 258H88Q70 258 67 242Z" fill="#e5352b"/>
+<path d="M58 92H232L212 238Q210 248 198 248H92Q80 248 78 238Z" fill="#8f1714"/>
+<g clip-path="url(#inn)"><g id="water" style="transform:translateY(160px)"><path d="M20 98Q48 86 76 98T132 98T188 98T244 98T300 98V270H20Z" fill="url(#sj)"/><path d="M20 98Q48 86 76 98T132 98T188 98T244 98T300 98" fill="none" stroke="#bfe4ff" stroke-width="5"/></g><path d="M202 92H232L212 248H186Z" fill="#000" opacity=".13"/><path d="M74 104L90 232" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".45"/></g>
+<rect x="36" y="74" width="218" height="19" rx="9.5" fill="#ff5a4c"/><rect x="46" y="77" width="110" height="5" rx="2.5" fill="#ffb0a6"/>
+<circle cx="48" cy="84" r="9" fill="#fff"/><circle cx="242" cy="84" r="9" fill="#fff"/>
+</svg></div></header>
+
+<style>
+main{padding-block:22px 80px}
+#add{display:grid;grid-template-columns:minmax(0,1fr) 170px auto;gap:10px;align-items:end;margin-bottom:22px}
+label{display:block;font-weight:700;font-size:14px}label>*{margin-top:4px;font-weight:400;font-size:16px}
+#note{padding:12px 16px;border-radius:12px;background:var(--wash);margin-bottom:20px}
+#tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+#tabs{display:flex;gap:6px}#tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#q{flex:1 1 170px;width:auto}#sort{flex:0 1 190px;width:auto}
+@media(max-width:620px){#add{grid-template-columns:minmax(0,1fr) auto}#add label:first-child{grid-column:1/-1}#tabs{flex:1 1 100%}#tabs button{flex:1;padding-inline:6px}#q,#sort{flex:1 1 140px}}
+</style>
+<main class="in">
+<p id="note" role="status" hidden></p>
+<form id="add" hidden>
+<label>Hva har dere lyst til å gjøre?<input id="new-title" maxlength="140" required autocomplete="off" placeholder="F.eks. sove i hengekøye"></label>
+<label>Kategori<select id="new-cat"></select></label>
+<button class="go">Legg til</button>
+</form>
+<div id="tools" hidden>
+<div id="tabs" role="group" aria-label="Vis"><button data-f="alle">Alle</button><button data-f="igjen">Gjenstår</button><button data-f="gjort">Gjort</button></div>
+<input id="q" type="search" placeholder="Søk" aria-label="Søk i listen">
+<select id="sort" aria-label="Sorter"><option value="ny">Nyeste først</option><option value="folk">Flest påmeldte</option><option value="dato">Når</option></select>
+</div>
+<style>
+#list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+#list li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 14px;align-items:start;padding:16px;border:2px solid var(--line);border-radius:18px;background:var(--card)}
+#list li.done{background:var(--wash);border-color:transparent}
+#list h3{font-size:21px;padding-top:9px;overflow-wrap:anywhere}
+.tick{width:44px;height:44px;padding:0;border:3px solid var(--sea);border-radius:50%;display:grid;place-items:center;background:var(--card)}
+.tick svg{width:24px;opacity:0}.done .tick{background:var(--sea)}.done .tick svg{opacity:1}.tick:disabled{cursor:default;color:inherit}
+.body{grid-column:2/-1;display:grid;gap:6px}
+.meta,.who{color:var(--soft);font-size:15px}.txt,.mem{white-space:pre-wrap;overflow-wrap:anywhere;max-width:66ch}
+.mem{font-weight:700;color:var(--sea)}
+.foot{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.join[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:light-dark(#fff,#08222c)}
+#empty{padding:34px 0;max-width:52ch}#empty h2{font-size:28px;margin-bottom:8px}#ideas{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+</style>
+<ul id="list"></ul>
+<div id="empty" hidden><h2 id="e-h"></h2><p id="e-p"></p><div id="ideas"></div></div>
+</main>
+
+<style>
+dialog{width:min(540px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:22px;border:0;border-radius:22px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#04141bb3}
+#edit{display:grid;gap:14px}#edit h2{font-size:26px}#edit textarea{min-height:84px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.acts{display:flex;flex-wrap:wrap;gap:10px}#del{color:var(--red);margin-right:auto}
+#toast{position:fixed;inset:auto 16px 18px;margin:auto;width:fit-content;max-width:calc(100% - 32px);display:flex;gap:14px;align-items:center;padding:10px 16px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:700}
+#undo{background:none;color:inherit;border-color:currentColor}
+</style>
+<dialog id="dlg" aria-labelledby="d-h"><form id="edit">
+<h2 id="d-h">Rediger</h2>
+<label>Tittel<input id="e-title" maxlength="140" required></label>
+<div class="two"><label>Kategori<select id="e-cat"></select></label><label>Sted<input id="e-place" maxlength="100"></label></div>
+<div class="two"><label>Når skal vi?<input id="e-when" type="date"></label><label>Gjort den<input id="e-done" type="date"></label></div>
+<label>Notat<textarea id="e-note" maxlength="1500"></textarea></label>
+<label>Minne etterpå<textarea id="e-mem" maxlength="1500" placeholder="Hvordan var det?"></textarea></label>
+<div class="acts"><button type="button" id="del">Slett</button><button type="button" id="cancel">Avbryt</button><button class="go">Lagre</button></div>
+</form></dialog>
+<dialog id="share-dlg" aria-labelledby="s-h"><div id="acc">
+<h2 id="s-h">Hvem har tilgang?</h2>
+<label class="sw"><input type="checkbox" id="open"><span>Alle med lenken kan se listen</span></label>
+<h3>Venner som kan redigere</h3>
+<form id="invite"><label>Google-adressen deres<input id="mail" type="email" required autocomplete="off" placeholder="navn@gmail.com"></label><button class="go">Legg til</button></form>
+<ul id="people"></ul>
+<div class="acts"><button id="share-close">Ferdig</button></div>
+</div></dialog>
+<div id="toast" role="status" hidden><span id="t-m"></span><button id="undo">Angre</button></div>
+
+<script src="firebase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
