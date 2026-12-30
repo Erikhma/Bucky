@@ -402,7 +402,7 @@ async function giBort(id,m,d){
   b.update(D('lists',id),{owner:d.uid,ownerName:str(d.name)||m.split('@')[0]});
   await b.commit();toast(T('Bøtta har fått ny eier.'));
 }
-const navnHøyde=()=>{const t=$('nytt-navn');t.style.height='auto';t.style.height=t.scrollHeight+'px'};
+const navnHøyde=()=>VOKS($('nytt-navn'));
 // Navnet lagres når du er ferdig med å skrive
 let delNavn='';
 async function lagreNavn(){

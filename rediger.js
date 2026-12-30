@@ -21,6 +21,9 @@ const NÅR=(()=>{
   const spenn=(a,b)=>a.getMonth()===b.getMonth()?`${a.getDate()}${P}–${b.getDate()}${P} ${MND[b.getMonth()]}`:`${a.getDate()}${P} ${MND[a.getMonth()]} – ${b.getDate()}${P} ${MND[b.getMonth()]}`;
   return {MND,iso,pluss,mandag,uke,les,tekst,nøkkel,spenn,mnd:d=>iso(d).slice(0,7)};
 })();
+// Tekstfelt som vokser med teksten. Rullefelt bare hvis det når største høyde
+const VOKS=t=>{t.style.height='auto';t.style.height=t.scrollHeight+t.offsetHeight-t.clientHeight+'px';t.style.overflowY=t.scrollHeight>t.clientHeight+1?'auto':'hidden'};
+for(const i of ['e-title','nytt-navn']){const t=document.getElementById(i);let b=0;new ResizeObserver(()=>{if(t.offsetWidth&&t.offsetWidth!==b){b=t.offsetWidth;VOKS(t)}}).observe(t);document.fonts?.ready.then(()=>{if(t.offsetWidth)VOKS(t)})}
 // Menyen for å redigere en aktivitet. Kortet åpner seg, og én linje om gangen folder seg ut
 const REDIGER=(()=>{
   const $=i=>document.getElementById(i),stor=t=>t&&t[0].toUpperCase()+t.slice(1),el=(tag,k,t)=>{const e=document.createElement(tag);if(k)e.className=k;if(t!==undefined)e.textContent=t;if(tag==='button')e.type='button';return e};
@@ -32,7 +35,7 @@ const REDIGER=(()=>{
   const les=()=>({...v,title:$('e-title').value.replace(/\s+/g,' ').trim(),place:$('e-place').value.trim(),note:$('e-note').value.trim(),mem:$('e-mem').value.trim()});
   // Bare det som er endret, så dere ikke skriver over hverandre
   function endret(){const n=les(),ut={};for(const k of FELT)if(n[k]!==start[k])ut[k]=n[k];if(emoji!==emojiStart)ut.img={emoji};return ut}
-  function høyde(){const t=$('e-title');t.style.height='auto';t.style.height=t.scrollHeight+'px'}
+  const høyde=()=>VOKS($('e-title'));
   function åpne(k){
     apen=apen===k?null:k;
     if(apen==='dato'){const x=NÅR.les(v.done||v.when);måte=v.done?'dag':x?.type||'';husk={};if(x)husk[x.type]=v.done||v.when;vist=x?.d||idag()}
@@ -93,7 +96,7 @@ const REDIGER=(()=>{
     $('e-title').oninput=()=>{$('e-feil').hidden=true;høyde();tegn()};$('e-place').oninput=$('e-note').oninput=$('e-mem').oninput=tegn;
     $('e-title').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}};
     $('e-place').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur();åpne('place')}};
-    addEventListener('resize',()=>{if($('dlg').open)høyde()});document.fonts?.ready.then(()=>{if($('dlg').open)høyde()});
+    
     $('e-emo').onclick=()=>K.velgEmoji(les().title,v.cat,emoji||'',e=>{emoji=e;tegn()});
     $('e-gjort').onclick=()=>{const d=NÅR.iso(idag());v.done=v.done?'':start.done||d;apen=null;tegn()};
     $('cancel').onclick=avbryt;$('dlg').addEventListener('cancel',e=>{e.preventDefault();avbryt()});
