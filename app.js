@@ -10,11 +10,11 @@ if(TEST){
 {
 const $=i=>document.getElementById(i), CATS=['Reise','Natur','Mat','Kultur','Aktivitet','Annet'];
 const IDEAS=['Se nordlyset fra en hytte','Bade i sjøen i januar','Spise oss gjennom en ny by'];
-for(const s of ['new-cat','e-cat'])$(s).innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+$('new-cat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
 const rows=new Map(), chain={};
 let db,auth,user=null,me=null,isOwner=false,canEdit=false,LID=null,liste=null,items=[],loaded=false,filter='alle',editing=null,undoFn=null,tt;
 const pad=n=>String(n).padStart(2,'0'), today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
-const fmt=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString('nb-NO',{day:'numeric',month:'long',year:'numeric'}):''};
+const fmt=NÅR.tekst;
 const str=v=>typeof v==='string'?v:'';
 const joined=d=>Object.keys(d.joined||{}).filter(k=>str(d.joined[k]));
 const note=t=>{$('note').textContent=t;$('note').hidden=!t};
@@ -98,7 +98,7 @@ function mk(id){
 }
 function fill(li,d){
   const s=c=>li.querySelector(c),set=(c,t)=>{const e=s(c);if(e.textContent!==t)e.textContent=t;e.hidden=!t};
-  const fase=fest.get(li.dataset.id)||0,kryss=!!str(d.done)||fase>0,done=fase?fase>1:kryss,j=joined(d),title=str(d.title)||'Uten tittel';
+  const fase=fest.get(li.dataset.id)||0,kryss=fest.get(li.dataset.id)!==0&&(!!str(d.done)||fase>0),done=fase?fase>1:kryss,j=joined(d),title=str(d.title)||'Uten tittel';
   li.className=[done&&'done',fase&&'krysset',fase>1&&'vasker',fase&&fase<3&&'venter',fase===3&&'stempler hopper'].filter(Boolean).join(' ');set('h3',title);
   set('.meta',[str(d.cat),str(d.place),done?'Gjort '+fmt(d.done):fmt(d.when)].filter(Boolean).join(' · '));
   set('.txt',str(d.note));set('.mem',str(d.mem));
@@ -124,7 +124,7 @@ function draw(){
   const q=$('q').value.trim().toLowerCase(),so=$('sort').value;
   const at=x=>+x.d.at||0;
   const vis=items.filter(x=>(d=>(filter==='alle'||(filter==='gjort')===gjort(x))&&(!q||[d.title,d.cat,d.place,d.note,d.mem].map(str).join(' ').toLowerCase().includes(q)))(x.d))
-   .sort((a,b)=>(filter==='alle'?gjort(a)-gjort(b):0)||(so==='folk'?joined(b.d).length-joined(a.d).length:so==='dato'?(str(a.d.done||a.d.when)||'9').localeCompare(str(b.d.done||b.d.when)||'9'):0)||at(b)-at(a));
+   .sort((a,b)=>(filter==='alle'?gjort(a)-gjort(b):0)||(so==='folk'?joined(b.d).length-joined(a.d).length:so==='dato'?NÅR.nøkkel(a.d.done||a.d.when).localeCompare(NÅR.nøkkel(b.d.done||b.d.when)):0)||at(b)-at(a));
   const uten=canEdit?items.filter(x=>!harValgt(x.d)).length:0;$('mangler').hidden=!uten;$('mangler-t').textContent=uten===1?'Én ting mangler emoji.':uten+' ting mangler emoji.';
   // Glir på plass når noe er gjort eller angret, også når en venn gjorde det
   const nå=new Map(items.map(x=>[x.id,gjort(x)])),flytt=!rolig()&&sist?.id===LID&&[...nå].some(([i,g])=>sist.m.has(i)&&sist.m.get(i)!==g);
@@ -141,14 +141,7 @@ function draw(){
     $('ideas').innerHTML=!n&&canEdit?IDEAS.map(t=>`<button>${t}</button>`).join(''):'';
   }
 }
-function edit(id,v){
-  const d=items.find(x=>x.id===id)?.d;if(!d&&!v)return;editing=id;
-  const s=v||{title:d.title,cat:d.cat,place:d.place,when:d.when,done:d.done,note:d.note,mem:d.mem};
-  for(const k of FIELDS)$('e-'+k).value=str(s[k]);
-  if(!$('dlg').open)$('dlg').showModal();
-}
-const FIELDS=['title','cat','place','when','done','note','mem'];
-const vals=()=>Object.fromEntries(FIELDS.map(k=>[k,$('e-'+k).value.trim()]));
+function edit(id,rad){const d=items.find(x=>x.id===id)?.d;if(!d)return;editing=id;REDIGER.vis({...d,emoji:harValgt(d)?emojiAv(d):undefined},rad)}
 
 // ---- Emoji ----
 const knapp=(t,på,fn,ord)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-pressed',på);if(ord)b.className='ord';b.onclick=fn;return b};
@@ -192,11 +185,15 @@ $('list').onclick=e=>{const lid=LID;const b=e.target.closest('[data-a]');if(!b||
   if(b.dataset.a==='edit')edit(id);
   if(b.dataset.a==='emoji')velgEmoji(str(d.title),str(d.cat),emojiAv(d),e=>save(id,r=>FB.updateDoc(r,{img:{emoji:e}}),lid));
   if(b.dataset.a==='join'&&me)save(id,r=>FB.updateDoc(r,{['joined.'+me]:joined(d).includes(me)?FB.deleteField():myName()}));
-  if(b.dataset.a==='minne'){edit(id);$('e-mem').focus()}
+  if(b.dataset.a==='minne')edit(id,'mem')
   if(b.dataset.a==='tick'){const old=str(d.done),sett=(v,l)=>{avbryt(id);if(v&&!old&&l===undefined)feir(id);return save(id,r=>FB.updateDoc(r,{done:v}),lid).then(ok=>{if(!ok){avbryt(id);draw()}return ok})};
     sett(old?'':today()).then(ok=>ok&&toast(old?'Tilbake i bøtta':'Gjort!',()=>sett(old,1)))}};
-$('edit').onsubmit=async e=>{e.preventDefault();const v=vals(),id=editing;if(!v.title)return;if(await save(id,r=>FB.updateDoc(r,v))){$('dlg').close()}};
-$('cancel').onclick=()=>$('dlg').close();
+REDIGER.init({kategorier:CATS,scene,velgEmoji,spør,forslag:(t,k)=>EMOJI.forslag(t,k,1)[0],
+  // Ble noe gjort, holdes kortet igjen til menyen er lukket, så vannet synes
+  lagre:async(v,nettoppGjort,lukk)=>{const id=editing;if(nettoppGjort){avbryt(id);fest.set(id,0)}
+    const ok=await save(id,r=>FB.updateDoc(r,v));if(ok)lukk();
+    if(nettoppGjort){avbryt(id);if(ok)feir(id);draw()}
+    return ok}});
 $('dlg').onclose=()=>{editing=null};
 $('del').onclick=async()=>{const lid=LID,id=editing,d=items.find(x=>x.id===id)?.d;if(!d){$('dlg').close();return}
   const copy=JSON.parse(JSON.stringify(d));if(await save(id,r=>FB.deleteDoc(r))){$('dlg').close();toast('Slettet',()=>save(id,r=>FB.setDoc(r,copy),lid))}};
@@ -213,7 +210,7 @@ const url=id=>location.origin+location.pathname+'#/b/'+id;
 const ROLLE={edit:'Kan redigere',view:'Kan se'};
 function spør(tittel,tekst,ja){
   $('sp-t').textContent=tittel;$('sp-p').textContent=tekst;$('sp-ja').textContent=ja;$('spor').showModal();
-  return new Promise(ok=>{let svar=false;$('sp-ja').onclick=()=>{svar=true;$('spor').close()};$('sp-nei').onclick=()=>$('spor').close();$('spor').onclose=()=>ok(svar)});
+  return new Promise(ok=>{let svar=false;$('sp-ja').onclick=()=>{svar=true;$('spor').close()};$('sp-nei').onclick=()=>$('spor').close();$('spor').onclose=()=>{if(!$('spor').open)ok(svar)}});
 }
 async function kopier(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch{await spør('Kopier selv',t,'Ferdig')}}
 
