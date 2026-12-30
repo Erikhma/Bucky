@@ -8,6 +8,8 @@ if(TEST){
   document.body.prepend(m);
 }
 {
+// Tittelen i nettleserfanen. Testsiden er merket
+const fane=navn=>{document.title=(TEST?'TEST · ':'')+(navn?navn+' · ':'')+'Bucky'};
 const $=i=>document.getElementById(i), CATS=['Reise','Natur','Mat','Kultur','Aktivitet','Annet'];
 const IDEAS=[T('Se nordlyset fra en hytte'),T('Bade i sjøen i januar'),T('Spise oss gjennom en ny by')];
 $('new-cat').innerHTML=CATS.map(c=>`<option value="${c}">${T(c)}</option>`).join('');
@@ -252,7 +254,7 @@ function vis(){
 const småBucky=(()=>{const s=$('figur').querySelector('svg').cloneNode(true),g=(i,k)=>{const e=s.querySelector('#'+i);e.removeAttribute('id');e.removeAttribute('style');if(k)e.setAttribute('class',k)};
   s.querySelector('defs').remove();s.querySelector('ellipse').remove();g('kropp');g('water','v');g('topp-vann','tv');s.setAttribute('class','mini');s.setAttribute('viewBox','0 4 300 300');return s})();
 function hjem(my){
-  document.title='Bucky';
+  fane();
   if(!user){vann(0);$('count').textContent=T('Hei, jeg er Bucky!');$('sub').textContent=T('Hva har dere lyst til å gjøre sammen?');$('velkommen').hidden=false;return}
   vann(0);$('count').textContent=T('Hei, {0}!',myName());$('sub').textContent=T('Hvilken bøtte skal vi fylle?');$('hjem').hidden=false;
   let mine=null,delte=[];const antall=new Map(),lytter=new Set(),nivå=new Map(),teller=new Set();
@@ -340,7 +342,7 @@ function åpne(id,my){
   const oppdater=()=>{
     if(my!==runde||!liste||!rolleKlar)return;
     const før=isOwner;isOwner=!!me&&liste.owner===me;canEdit=isOwner||(!!user&&(rolle==='edit'||liste.link==='edit'));
-    $('topp').hidden=false;$('tilbake').hidden=!user;$('navn').textContent=str(liste.name);document.title=str(liste.name)+' · Bucky';
+    $('topp').hidden=false;$('tilbake').hidden=!user;$('navn').textContent=str(liste.name);fane(str(liste.name));
     $('eier').textContent=isOwner?T('Du eier denne bøtta'):T('Eies av {0}',str(liste.ownerName)||T('en venn'))+(canEdit?'':T(' · Du kan se'));
     $('share').hidden=!isOwner;
     if(isOwner)forespørsler(id,my);else{stoppSpør?.();stoppSpør=null;foresp=[]}
