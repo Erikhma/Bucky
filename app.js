@@ -3,7 +3,7 @@ const TEST=location.hostname.includes('--');
 const samling=navn=>TEST?'test/data/'+navn:navn;
 if(TEST){
   const m=document.createElement('p');m.id='testmerke';m.textContent='Testversjon med egen liste. Ingenting her påvirker den ekte siden.';
-  m.style.cssText='margin:0;padding:8px 20px;text-align:center;font-weight:700;background:#1a2140;color:#fff';
+  m.style.cssText='margin:0;padding:8px 20px;text-align:center;font-weight:700;background:#16194a;color:#fff;font-size:14px';
   document.body.prepend(m);
 }
 {
@@ -24,9 +24,10 @@ function save(id,fn){
   chain[id]=p.catch(()=>{});
   return p.then(()=>true,e=>{toast(e?.code==='permission-denied'?'Ble ikke lagret. Du har kanskje ikke redigeringstilgang.':'Ble ikke lagret. Prøv igjen.');return false});
 }
+function hopp(){const k=$('kropp');k.classList.remove('hopp');k.getBoundingClientRect();k.classList.add('hopp')}
 function mk(id){
   const li=document.createElement('li');
-  li.innerHTML=`<button class="tick" data-a="tick"><svg viewBox="0 0 24 24" fill="none" stroke="light-dark(#fff,#08222c)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5L20 7"/></svg></button><h3></h3><button data-a="edit">Rediger</button><div class="body"><p class="meta"></p><p class="txt"></p><p class="mem"></p><div class="foot"><button class="join" data-a="join">Jeg er med</button><span class="who"></span></div></div>`;
+  li.innerHTML=`<button class="tick" data-a="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5L20 7"/></svg></button><div class="body"><h3></h3><p class="meta"></p><p class="txt"></p><p class="mem"></p><p class="who"></p></div><div class="foot"><button class="join" data-a="join"></button><button class="pen" data-a="edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16194a" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19Z"/></svg></button></div>`;
   li.dataset.id=id;return li;
 }
 function fill(li,d){
@@ -38,15 +39,16 @@ function fill(li,d){
   set('.who',j.length?j.map(i=>d.joined[i]).join(', ')+' er med':'');
   const t=s('.tick');t.disabled=!canEdit;t.setAttribute('aria-pressed',done);t.setAttribute('aria-label',(done?'Gjort: ':'Marker som gjort: ')+title);
   const e=s('[data-a=edit]');e.hidden=!canEdit;e.setAttribute('aria-label','Rediger '+title);
-  const b=s('.join');b.hidden=!canEdit||!me;b.setAttribute('aria-pressed',j.includes(me));
+  const b=s('.join');b.hidden=!canEdit||!me;b.setAttribute('aria-pressed',j.includes(me));b.textContent=j.includes(me)?'Du er med':'Jeg er med';
 }
 function draw(){
   if(!loaded)return;
   const n=items.length,k=items.filter(x=>x.d.done).length;
   $('count').textContent=n?`${k} av ${n} gjort`:'Bøtta er tom ennå';
-  $('water').style.transform=`translateY(${n?Math.round(150-150*k/n):160}px)`;
-  $('add').hidden=!canEdit;$('tools').hidden=!n;
-  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.f===filter);
+  $('sub').textContent=!n?'Hva har dere lyst til å gjøre?':!k?'Hvem tar den første?':k===n?'Jeg renner over!':k/n>=.5?'Mer enn halvfull. Hva gjør vi nå?':'Jeg fylles sakte, men sikkert.';
+  $('water').style.transform=`translateY(${n&&k?Math.round(26-26*k/n):44}px)`;
+  $('add').hidden=$('fab').hidden=!canEdit;$('tools').hidden=!n;
+  for(const b of $('tabs').children){b.setAttribute('aria-pressed',b.dataset.f===filter);b.textContent={alle:'Alle '+n,igjen:'Gjenstår '+(n-k),gjort:'Gjort '+k}[b.dataset.f]}
   const q=$('q').value.trim().toLowerCase(),so=$('sort').value;
   const at=x=>+x.d.at||0;
   const vis=items.filter(({d})=>(filter==='alle'||(filter==='gjort')===!!d.done)&&(!q||[d.title,d.cat,d.place,d.note,d.mem].map(str).join(' ').toLowerCase().includes(q)))
@@ -72,14 +74,17 @@ const vals=()=>Object.fromEntries(FIELDS.map(k=>[k,$('e-'+k).value.trim()]));
 
 $('add').onsubmit=async e=>{e.preventDefault();const title=$('new-title').value.trim();if(!title||!db)return;
   const doc={title,cat:$('new-cat').value,at:Date.now(),done:'',joined:{[me]:myName()}};
-  $('new-title').value='';const id=FB.doc(FB.collection(db,samling('items'))).id;
+  $('new-title').value='';document.body.classList.remove('legger');const id=FB.doc(FB.collection(db,samling('items'))).id;
   filter=filter==='gjort'?'alle':filter;$('q').value='';
-  if(!await save(id,r=>FB.setDoc(r,doc))&&!$('new-title').value){$('new-title').value=title}};
-$('ideas').onclick=e=>{if(e.target.tagName==='BUTTON'){$('new-title').value=e.target.textContent;$('new-title').focus()}};
+  if(!await save(id,r=>FB.setDoc(r,doc))&&!$('new-title').value){$('new-title').value=title;document.body.classList.add('legger')}};
+// På små skjermer åpnes feltet med knappen nederst
+const åpneFelt=()=>{document.body.classList.add('legger');$('new-title').focus();$('add').scrollIntoView({block:'center'})};
+$('fab').onclick=åpneFelt;
+$('ideas').onclick=e=>{if(e.target.tagName==='BUTTON'){$('new-title').value=e.target.textContent;åpneFelt()}};
 $('list').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||!canEdit)return;const id=b.closest('li').dataset.id,d=items.find(x=>x.id===id)?.d;if(!d)return;
   if(b.dataset.a==='edit')edit(id);
   if(b.dataset.a==='join'&&me)save(id,r=>FB.updateDoc(r,{['joined.'+me]:joined(d).includes(me)?FB.deleteField():myName()}));
-  if(b.dataset.a==='tick'){const old=str(d.done);save(id,r=>FB.updateDoc(r,{done:old?'':today()})).then(ok=>ok&&toast(old?'Satt tilbake til gjenstår':'Gjort! Bøtta fylles.',()=>save(id,r=>FB.updateDoc(r,{done:old}))))}};
+  if(b.dataset.a==='tick'){const old=str(d.done);save(id,r=>FB.updateDoc(r,{done:old?'':today()})).then(ok=>{if(ok&&!old)hopp();return ok}).then(ok=>ok&&toast(old?'Satt tilbake til gjenstår':'Gjort! Bøtta fylles.',()=>save(id,r=>FB.updateDoc(r,{done:old}))))}};
 $('edit').onsubmit=async e=>{e.preventDefault();const v=vals(),id=editing;if(!v.title)return;if(await save(id,r=>FB.updateDoc(r,v))){$('dlg').close()}};
 $('cancel').onclick=()=>$('dlg').close();
 $('dlg').onclose=()=>{editing=null};
@@ -93,7 +98,7 @@ $('q').oninput=$('sort').onchange=()=>draw();
 const mail=()=>(user?.email||'').toLowerCase();
 const myName=()=>((user?.displayName||'').trim().split(/\s+/)[0]||mail().split('@')[0]||'En venn').slice(0,40);
 let stopItems=null,stopPeople=null,round=0;
-function hide(count,msg){loaded=false;items=[];for(const li of rows.values())li.remove();rows.clear();$('add').hidden=$('tools').hidden=$('empty').hidden=true;$('water').style.transform='translateY(160px)';$('count').textContent=count;note(msg)}
+function hide(count,msg){loaded=false;items=[];for(const li of rows.values())li.remove();rows.clear();$('add').hidden=$('fab').hidden=$('tools').hidden=$('empty').hidden=true;$('water').style.transform='translateY(44px)';$('sub').textContent='';$('count').textContent=count;note(msg)}
 async function refresh(){
   const my=++round;stopItems?.();stopItems=null;stopPeople?.();stopPeople=null;canEdit=isOwner=false;
   $('login').hidden=!!user;$('logout').hidden=!user;$('share').hidden=true;$('whoami').textContent=user?'Logget inn som '+mail():'';
