@@ -109,6 +109,8 @@ main{position:relative;background:#fff;margin-inline:calc(var(--kant)*-1);paddin
 #add label:first-child{grid-column:1/-1}
 #kat-tag{margin-left:7px;padding:1px 9px;border-radius:10px;background:var(--gul);font-size:13px;font-weight:800}#new-cat.nytt{animation:nykat .7s ease-out}@keyframes nykat{0%{background:var(--gul);transform:scale(1.05)}}
 #note{padding:13px 18px;border-radius:20px;background:var(--fane);font-weight:700;margin-bottom:16px;overflow-wrap:anywhere}
+#be{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:18px}#be p{flex:1 1 220px;font-size:15px;font-weight:700;color:var(--soft)}#be-ja{min-height:50px;padding-inline:26px;border-radius:25px}#be-nei{background:var(--fane)}
+#sporsmal{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}#sporsmal li{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px 14px;border-radius:24px;background:var(--vann)}#sporsmal .rund{flex:none}#sporsmal li>div:nth-child(2){flex:1 1 190px;max-width:calc(100% - 58px);overflow-wrap:anywhere;line-height:1.25}#sporsmal small{display:block;font-size:14px;font-weight:700;color:var(--soft)}.svar{display:flex;flex-wrap:wrap;gap:8px}.svar button{padding-inline:16px}
 #tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 #tabs{display:flex;gap:8px;flex:1 1 100%}#tabs button{flex:1;padding-inline:4px;white-space:nowrap;background:var(--fane)}#tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
 #q,#sort{flex:1 1 90px;width:auto;min-height:46px;border-width:2px}@media(max-width:639px){#q,#sort{padding-inline:12px;font-size:16px}}
@@ -120,6 +122,8 @@ main{position:relative;background:#fff;margin-inline:calc(var(--kant)*-1);paddin
 <main>
 <div id="topp" hidden><a href="#" id="tilbake">Mine bøtter</a><h2 id="navn"></h2><p id="eier"></p><button id="share" hidden>Del</button><div id="her-boks" hidden><span>Her nå</span><div id="her" class="fjesrad" role="group" aria-label="Her nå"></div></div></div>
 <p id="note" role="status" hidden></p>
+<div id="be" hidden><button class="go" id="be-ja"></button><p id="be-t" role="status"></p><button id="be-nei">Trekk tilbake</button></div>
+<ul id="sporsmal" aria-label="Spør om tilgang" hidden></ul>
 <form id="add" hidden>
 <label>Hva har dere lyst til å gjøre?<input id="new-title" maxlength="140" required autocomplete="off" placeholder="F.eks. sove i hengekøye"></label>
 <label>Kategori<span id="kat-tag" hidden>forslag</span><select id="new-cat"></select></label>
@@ -206,7 +210,7 @@ main{position:relative;background:#fff;margin-inline:calc(var(--kant)*-1);paddin
 #hjem h3{font-size:19px;margin-top:8px}.botter{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));gap:12px}
 .botter li{position:relative;border-radius:24px;background:var(--lys);padding:18px;display:grid;gap:4px;align-content:start}.botter .delt{background:var(--vann)}
 .botter a{font-weight:800;font-size:20px;line-height:1.2;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}.botter a::after{content:"";position:absolute;inset:0;border-radius:24px}.botter a:focus-visible{outline:0}.botter a:focus-visible::after{outline:3px solid var(--blå);outline-offset:3px}
-.botter p{color:var(--soft);font-size:15px}.botter button{position:relative;justify-self:start;margin-top:8px}
+.botter p{color:var(--soft);font-size:15px}.botter .merke{justify-self:start;margin-top:6px;padding:4px 12px;border-radius:14px;background:var(--gul);color:var(--ink);font-weight:800}.botter button{position:relative;justify-self:start;margin-top:8px}
 </style>
 <ul id="list"></ul>
 <div id="empty" hidden><h2 id="e-h"></h2><p id="e-p"></p><div id="ideas"></div></div>

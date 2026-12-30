@@ -234,11 +234,12 @@ $('start').onclick=()=>{location.hash='';loggInn()};
 $('logout').onclick=async()=>{meny(false);await Promise.race([gåUt?.(),new Promise(ok=>setTimeout(ok,800))]);location.hash='';FB.signOut(auth)};
 
 // ---- Visning: Mine bøtter eller én bøtte ----
+let stoppSpør=null,foresp=[],harSpurt=false,vil=null;
 let runde=0,stopp=[],stoppFolk=null,rolle=null;
 function tøm(){
   for(const f of stopp)f();stopp=[];profiler={};for(const i of [...fest.keys()])avbryt(i);sist=null;$('her-boks').hidden=true;stoppFolk?.();stoppFolk=null;loaded=false;canEdit=isOwner=false;rolle=null;liste=null;items=[];
   for(const li of rows.values())li.remove();rows.clear();
-  for(const i of ['add','fab','tools','mangler','empty','topp','hjem','velkommen','share'])$(i).hidden=true;
+  for(const i of ['add','fab','tools','mangler','empty','topp','hjem','velkommen','share','be','sporsmal'])$(i).hidden=true;stoppSpør?.();stoppSpør=null;foresp=[];harSpurt=false;vil=null;
   document.body.classList.remove('legger');for(const i of ['dlg','share-dlg','spor','emo-dlg'])if($(i).open)$(i).close();note('');
 }
 function hide(count,sub,msg){tøm();vann(0);$('count').textContent=count;$('sub').textContent=sub;note(msg);$('topp').hidden=!user;$('navn').textContent=$('eier').textContent=''}
@@ -251,9 +252,10 @@ function hjem(my){
   document.title='Bucky';
   if(!user){vann(0);$('count').textContent=T('Hei, jeg er Bucky!');$('sub').textContent=T('Hva har dere lyst til å gjøre sammen?');$('velkommen').hidden=false;return}
   vann(0);$('count').textContent=T('Hei, {0}!',myName());$('sub').textContent=T('Hvilken bøtte skal vi fylle?');$('hjem').hidden=false;
-  let mine=null,delte=[];
+  let mine=null,delte=[];const antall=new Map(),lytter=new Set();
   const kort=(l,min)=>{const li=document.createElement('li'),a=document.createElement('a'),p=document.createElement('p');a.href='#/b/'+l.id;a.textContent=str(l.d.name)||T('Uten navn');
     p.textContent=min?(l.d.link==='none'?T('Du eier den'):T('Du eier den · Delt med lenke')):T('Eies av {0}',str(l.d.ownerName)||T('en venn'));li.append(a,p);
+    if(min&&antall.get(l.id)){const s=document.createElement('p');s.className='merke';s.textContent=antall.get(l.id)===1?T('Én spør om tilgang'):T('{0} spør om tilgang',antall.get(l.id));li.append(s)}
     if(!min){li.className='delt';const b=document.createElement('button');b.textContent=T('Fjern');b.setAttribute('aria-label',T('Fjern {0} fra oversikten',a.textContent));b.onclick=()=>FB.deleteDoc(D('invites',mail(),'lists',l.id)).catch(fail);li.append(b)}
     return li};
   const tegn=()=>{if(my!==runde)return;const f=(a,b)=>(+b.d.at||0)-(+a.d.at||0);
@@ -261,7 +263,8 @@ function hjem(my){
     const egne=new Set((mine||[]).map(l=>l.id)),d=delte.filter(l=>!egne.has(l.id)).sort(f);$('delte').replaceChildren(...d.map(l=>kort(l,false)));$('delt-boks').hidden=!d.length};
   $('mine').replaceChildren();$('ingen').hidden=true;$('delt-boks').hidden=true;
   const feil=()=>{if(my===runde)note(T('Får ikke hentet bøttene. Er de nye reglene lagt inn i Firebase? Last siden på nytt etterpå.'))};
-  stopp.push(FB.onSnapshot(FB.query(C('lists'),FB.where('owner','==',me)),s=>{mine=s.docs.map(x=>({id:x.id,d:x.data()}));tegn()},feil),
+  stopp.push(FB.onSnapshot(FB.query(C('lists'),FB.where('owner','==',me)),s=>{mine=s.docs.map(x=>({id:x.id,d:x.data()}));tegn();
+      for(const l of mine)if(!lytter.has(l.id)){lytter.add(l.id);stopp.push(FB.onSnapshot(C('lists',l.id,'requests'),r=>{if(my!==runde)return;antall.set(l.id,r.docs.filter(x=>!(x.data().want==='edit'&&l.d.link==='edit')).length);tegn()},()=>{}))}},feil),
     FB.onSnapshot(C('invites',mail(),'lists'),async s=>{
       const r=await Promise.all(s.docs.map(x=>FB.getDoc(D('lists',x.id)).then(y=>y.exists()?{id:x.id,d:y.data()}:null,()=>null)));
       delte=r.filter(Boolean);tegn()},feil));
@@ -285,11 +288,45 @@ function vær(id,my){
   stopp.push(FB.onSnapshot(C('lists',id,'profiles'),s=>{if(my!==runde)return;profiler=Object.fromEntries(s.docs.map(x=>[x.id,x.data()]));tegnHer();draw()},()=>{}),
     ()=>{clearInterval(puls);clearInterval(sjekk);document.removeEventListener('visibilitychange',synlig);removeEventListener('pagehide',ut);ut();gåUt=null});
 }
-function lukket(){hide(T('Denne bøtta er privat'),T('Du kan lage din egen!'),T('Er du invitert? Logg inn med Google-kontoen du ble invitert med.'));$('velkommen').hidden=false}
+// ---- Be om tilgang ----
+// Den som spør: én forespørsel per person og bøtte
+function tegnBe(){
+  const på=!!vil&&!!user&&!canEdit;$('be').hidden=!på;if(!på)return;
+  $('be-t').textContent=harSpurt?T('Eieren har fått spørsmålet ditt. Siden oppdateres når du får svar.'):T('Eieren får se navnet, bildet og e-postadressen din.');
+  $('be-ja').hidden=harSpurt;$('be-nei').hidden=!harSpurt;$('be-ja').textContent=vil==='edit'?T('Be om å få redigere'):T('Be om tilgang');
+}
+function spørOm(hva,id,my){
+  if(vil)return;vil=hva;const ref=D('lists',id,'requests',me);tegnBe();
+  stopp.push(FB.onSnapshot(ref,s=>{if(my!==runde)return;harSpurt=s.exists();tegnBe()},()=>{}));
+  $('be-ja').onclick=async()=>{$('be-ja').disabled=true;try{await FB.setDoc(ref,{email:mail(),name:(user.displayName||myName()).slice(0,80),photo:trygtBilde(user.photoURL).slice(0,500),want:hva,at:Date.now()})}catch{toast(T('Spørsmålet ble ikke sendt. Bøtta kan være slettet.'))}$('be-ja').disabled=false};
+  $('be-nei').onclick=()=>FB.deleteDoc(ref).catch(fail);
+}
+// Eieren: svarer med ett trykk
+function forespørsler(id,my){
+  if(stoppSpør)return;
+  stoppSpør=FB.onSnapshot(C('lists',id,'requests'),s=>{if(my!==runde||!isOwner)return;foresp=s.docs.map(x=>({id:x.id,d:x.data()})).sort((a,b)=>(+a.d.at||0)-(+b.d.at||0));tegnForesp()},()=>{});
+}
+function tegnForesp(){
+  const id=LID,l=isOwner?foresp.filter(x=>!(x.d.want==='edit'&&liste.link==='edit')):[];$('sporsmal').hidden=!l.length;
+  $('sporsmal').replaceChildren(...l.map(({id:uid,d})=>{
+    const m=str(d.email),navn=str(d.name)||m,li=document.createElement('li'),f=document.createElement('span'),t=document.createElement('div'),b=document.createElement('b'),e=document.createElement('small'),k=document.createElement('div');
+    f.className='rund';f.setAttribute('aria-hidden','true');f.style.background=farge(uid);ansikt(f,navn,d.photo);b.textContent=d.want==='edit'?T('{0} vil kunne redigere',navn):T('{0} spør om tilgang',navn);e.textContent=m;t.append(b,e);k.className='svar';
+    const svar=(tekst,gjør,ok,kl)=>{const s=document.createElement('button');s.type='button';s.textContent=tekst;s.setAttribute('aria-label',tekst+': '+navn);if(kl)s.className=kl;s.onclick=async()=>{for(const x of k.children)x.disabled=true;try{await gjør();toast(ok)}catch{for(const x of k.children)x.disabled=false;fail()}};k.append(s)};
+    const gi=role=>()=>{const b=FB.writeBatch(db);b.set(D('lists',id,'people',m),{role,uid,name:navn.split(/\s+/)[0].slice(0,40),at:Date.now()});b.set(D('invites',m,'lists',id),{at:Date.now()});b.delete(D('lists',id,'requests',uid));return b.commit()};
+    svar(T('La redigere'),gi('edit'),T('{0} kan nå redigere.',navn),'go');
+    if(d.want!=='edit')svar(T('Bare se'),gi('view'),T('{0} kan nå se bøtta.',navn));
+    svar(T('Avslå'),()=>FB.deleteDoc(D('lists',id,'requests',uid)),T('Forespørselen er avslått.'));
+    li.append(f,t,k);return li}));
+}
+function lukket(){hide(T('Denne bøtta er privat'),T('Du kan lage din egen!'),T('Er du invitert, eller vil du be om tilgang? Logg inn med Google.'));$('velkommen').hidden=false}
 function åpne(id,my){
   $('count').textContent=T('Henter bøtta …');$('sub').textContent='';vann(0);
-  const nektet=()=>{if(my!==runde)return;
-    user?hide(T('Bøtta er lukket'),T('Jeg slipper bare inn inviterte.'),T('Du er logget inn som {0}, men har ikke tilgang. Be eieren invitere deg.',mail())):lukket()};
+  let stengt=false;
+  const nektet=()=>{if(my!==runde||stengt)return;stengt=true;
+    if(!user)return lukket();
+    hide(T('Bøtta er lukket'),T('Men du kan spørre eieren!'),T('Du er logget inn som {0}, men har ikke tilgang ennå.',mail()));
+    // Åpner seg selv når eieren sier ja
+    let ventet=false;spørOm('access',id,my);stopp.push(FB.onSnapshot(D('lists',id,'people',mail()),s=>{if(my!==runde)return;if(!s.exists())ventet=true;else if(ventet){vis();toast(T('Du har fått tilgang!'))}},()=>{}))};
   let itemsPå=false,rolleKlar=!user;
   const oppdater=()=>{
     if(my!==runde||!liste||!rolleKlar)return;
@@ -297,8 +334,10 @@ function åpne(id,my){
     $('topp').hidden=false;$('tilbake').hidden=!user;$('navn').textContent=str(liste.name);document.title=str(liste.name)+' · Bucky';
     $('eier').textContent=isOwner?T('Du eier denne bøtta'):T('Eies av {0}',str(liste.ownerName)||T('en venn'))+(canEdit?'':T(' · Du kan se'));
     $('share').hidden=!isOwner;
+    if(isOwner)forespørsler(id,my);else{stoppSpør?.();stoppSpør=null;foresp=[]}
+    if(user&&!canEdit)spørOm('edit',id,my);tegnBe();tegnForesp();
     if(før&&!isOwner){if($('share-dlg').open)$('share-dlg').close();stoppFolk?.();stoppFolk=null}
-    note(canEdit?'':user?T('Du kan se denne bøtta. Be eieren om tilgang hvis du skal kunne redigere.'):liste.link==='edit'?T('Logg inn for å legge til og krysse av.'):T('Du ser på denne bøtta. Er du invitert til å redigere, kan du logge inn.'));
+    note(canEdit?'':user?T('Du kan se denne bøtta, men ikke endre den.'):liste.link==='edit'?T('Logg inn for å legge til og krysse av.'):T('Du ser på denne bøtta. Er du invitert til å redigere, kan du logge inn.'));
     if($('share-dlg').open)delInfo();
     if(!itemsPå){itemsPå=true;stopp.push(FB.onSnapshot(C('lists',id,'items'),s=>{if(my!==runde)return;loaded=true;items=s.docs.map(x=>({id:x.id,d:x.data()}));draw()},nektet));
       // Husk bøtta under «Delt med meg»
@@ -328,7 +367,7 @@ function folk(l){
     v.onchange=async()=>{const n=v.value;try{
       if(n==='bort'){await fjern(id,m);if(d.uid)FB.deleteDoc(D('lists',id,'profiles',d.uid)).catch(()=>{})}
       else if(n==='eier'){if(await spør(T('Gi bort bøtta?'),T('{0} blir eier og bestemmer hvem som har tilgang. Du kan fortsatt redigere.',m),T('Gjør til eier')))await giBort(id,m,d);else v.value=d.role}
-      else await FB.updateDoc(D('lists',id,'people',m),{role:n})}catch{v.value=d.role;fail()}};
+      else{await FB.updateDoc(D('lists',id,'people',m),{role:n});if(n==='edit')for(const x of foresp)if(x.d.email===m)FB.deleteDoc(D('lists',id,'requests',x.id)).catch(()=>{})}}catch{v.value=d.role;fail()}};
     b.className='kop';b.textContent=T('Kopier invitasjon');b.onclick=()=>kopier(T('Hei! Jeg har delt bøtta «{0}» med deg i Bucky. Logg inn med {1} her: {2}',liste.name,m,url(id)),T('Invitasjonen er kopiert. Lim den inn i en melding.'));
     li.append(s,v,b);return li}));
 }
@@ -349,7 +388,7 @@ const siMail=t=>{$('mail').setCustomValidity(t);$('mail').reportValidity()};
 $('invite').onsubmit=async e=>{e.preventDefault();const id=LID,m=$('mail').value.trim().toLowerCase();if(!m||m.includes('/'))return;
   if(m===mail())return siMail(T('Du eier allerede bøtta.'));
   if(folkNå.some(x=>x.m===m))return siMail(T('Allerede invitert. Endre tilgangen i listen under.'));
-  try{const b=FB.writeBatch(db);b.set(D('lists',id,'people',m),{role:$('rolle').value,at:Date.now()});b.set(D('invites',m,'lists',id),{at:Date.now()});await b.commit();$('mail').value=''}catch{siMail(T('Ble ikke lagret. Prøv igjen.'))}};
+  try{const b=FB.writeBatch(db);b.set(D('lists',id,'people',m),{role:$('rolle').value,at:Date.now()});b.set(D('invites',m,'lists',id),{at:Date.now()});for(const x of foresp)if(x.d.email===m)b.delete(D('lists',id,'requests',x.id));await b.commit();$('mail').value=''}catch{siMail(T('Ble ikke lagret. Prøv igjen.'))}};
 $('link').onchange=async()=>{const v=$('link').value;$('link-info').textContent=INFO[v];try{await FB.updateDoc(D('lists',LID),{link:v})}catch{delInfo();fail()}};
 $('kopier').onclick=()=>kopier(url(LID),liste.link==='none'?T('Lenken er kopiert. Bare inviterte kan åpne den.'):T('Lenken er kopiert.'));
 $('omdop').onsubmit=async e=>{e.preventDefault();const name=$('nytt-navn').value.trim();if(!name)return;try{await FB.updateDoc(D('lists',LID),{name});toast(T('Navnet er lagret.'))}catch{fail()}};
@@ -361,6 +400,8 @@ $('slett').onclick=async()=>{const id=LID,navn=liste.name;
     for(const f of stopp)f();stopp=[];
     const pr=await FB.getDocs(C('lists',id,'profiles')).catch(()=>({docs:[]}));
     for(const x of pr.docs)await FB.deleteDoc(D('lists',id,'profiles',x.id)).catch(()=>{});
+    const sp=await FB.getDocs(C('lists',id,'requests')).catch(()=>({docs:[]}));
+    for(const x of sp.docs)await FB.deleteDoc(D('lists',id,'requests',x.id)).catch(()=>{});
     for(const x of p.docs)await fjern(id,x.id);
     await Promise.all(i.docs.map(x=>FB.deleteDoc(D('lists',id,'items',x.id))));
     runde++;
