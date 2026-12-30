@@ -162,14 +162,17 @@ function velgEmoji(tittel,kat,nå,ferdig){
   $('emo-dlg').showModal();$('emo-dlg').scrollTop=0;
 }
 // Mens du skriver: det beste forslaget er valgt til du velger selv
-let nyEmoji='',selv=false;
+let nyEmoji='',selv=false,katSelv=false;
 function nyRad(){
-  const t=$('new-title').value.trim(),kat=$('new-cat').value,l=EMOJI.forslag(t,kat,6);
+  const t=$('new-title').value.trim(),v=$('new-cat');if(!t)katSelv=false;
+  // Kategorien følger teksten til du velger en selv
+  if(!katSelv){const k=t?EMOJI.kategori(t):'Annet';if(v.value!==k){v.value=k;if(t){v.classList.remove('nytt');v.getBoundingClientRect();v.classList.add('nytt')}}}
+  $('kat-tag').hidden=!t||katSelv;const kat=v.value,l=EMOJI.forslag(t,kat,6);
   if(!t)selv=false;if(!selv)nyEmoji=t?l[0]:'';$('ny-emo').hidden=!t;if(!t)return;
   const velg=e=>{nyEmoji=e;selv=true;nyRad()},vis=nyEmoji&&!l.includes(nyEmoji)?[nyEmoji,...l.slice(0,5)]:l;
   $('ny-emo').replaceChildren(...vis.map(e=>knapp(e,e===nyEmoji,()=>velg(e))),knapp('Flere',false,()=>velgEmoji(t,kat,nyEmoji,velg),true),knapp('Ingen',!nyEmoji,()=>velg(''),true));
 }
-$('new-title').addEventListener('input',nyRad);$('new-cat').addEventListener('change',nyRad);
+$('new-title').addEventListener('input',nyRad);$('new-cat').addEventListener('change',()=>{katSelv=true;nyRad()});$('new-cat').value='Annet';
 $('mangler-ja').onclick=async()=>{
   const lid=LID,l=items.filter(x=>!harValgt(x.d)).map(x=>[x.id,EMOJI.forslag(str(x.d.title),str(x.d.cat),1)[0]]);
   const ok=await Promise.all(l.map(([id,e])=>save(id,r=>FB.updateDoc(r,{img:{emoji:e}}),lid)));
@@ -180,7 +183,7 @@ $('add').onsubmit=async e=>{e.preventDefault();const title=$('new-title').value.
   const doc={title,cat:$('new-cat').value,at:Date.now(),done:'',joined:{[me]:myName()},img:{emoji:nyEmoji}};
   $('new-title').value='';nyRad();document.body.classList.remove('legger');const id=FB.doc(FB.collection(db,ROT,'lists',LID,'items')).id;
   filter=filter==='gjort'?'alle':filter;$('q').value='';
-  if(!await save(id,r=>FB.setDoc(r,doc))&&!$('new-title').value){$('new-title').value=title;nyRad();document.body.classList.add('legger')}};
+  if(!await save(id,r=>FB.setDoc(r,doc))&&!$('new-title').value){$('new-title').value=title;$('new-cat').value=doc.cat;katSelv=true;nyRad();document.body.classList.add('legger')}};
 // På små skjermer åpnes feltet med knappen nederst
 const åpneFelt=()=>{document.body.classList.add('legger');$('new-title').focus();$('add').scrollIntoView({block:'center'})};
 $('fab').onclick=åpneFelt;

@@ -101,6 +101,7 @@ main{position:relative;background:#fff;margin-inline:calc(var(--kant)*-1);paddin
 @media(min-width:900px) and (min-height:501px){#boble{order:-1}}
 #add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin-bottom:16px}
 #add label:first-child{grid-column:1/-1}
+#kat-tag{margin-left:7px;padding:1px 9px;border-radius:10px;background:var(--gul);font-size:13px;font-weight:800}#new-cat.nytt{animation:nykat .7s ease-out}@keyframes nykat{0%{background:var(--gul);transform:scale(1.05)}}
 #note{padding:13px 18px;border-radius:20px;background:var(--fane);font-weight:700;margin-bottom:16px;overflow-wrap:anywhere}
 #tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 #tabs{display:flex;gap:8px;flex:1 1 100%}#tabs button{flex:1;padding-inline:4px;white-space:nowrap;background:var(--fane)}#tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
@@ -115,7 +116,7 @@ main{position:relative;background:#fff;margin-inline:calc(var(--kant)*-1);paddin
 <p id="note" role="status" hidden></p>
 <form id="add" hidden>
 <label>Hva har dere lyst til å gjøre?<input id="new-title" maxlength="140" required autocomplete="off" placeholder="F.eks. sove i hengekøye"></label>
-<label>Kategori<select id="new-cat"></select></label>
+<label>Kategori<span id="kat-tag" hidden>forslag</span><select id="new-cat"></select></label>
 <button class="go">Opp i bøtta</button>
 <div id="ny-emo" class="emorad" role="group" aria-label="Velg emoji" hidden></div>
 </form>
