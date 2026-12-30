@@ -44,13 +44,44 @@ function ansikter(boks,l){
 let profiler={};
 const person=(id,reserve)=>({id,navn:str(profiler[id]?.name)||reserve||'En venn',bilde:trygtBilde(profiler[id]?.photo)});
 function hopp(){const k=$('kropp');k.classList.remove('hopp');k.getBoundingClientRect();k.classList.add('hopp')}
+// ---- Når noe blir gjort ----
+// Bøtta er full når ingenting er gjort. t er andelen som er tømt ut, fra 0 til 1
+const vann=t=>{$('water').style.transform=`translateY(${Math.round(172*t)}px)`;$('topp-vann').style.opacity=t<.2?1:0};
+const rolig=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Ting som er midt i animasjonen: 1 krysset av, 2 vannet skyller, 3 stempelet lander
+const fest=new Map(),festT=new Map();let sist=null;
+function avbryt(id){(festT.get(id)||[]).forEach(clearTimeout);festT.delete(id);fest.delete(id);if(!fest.size)$('figur').classList.remove('heller')}
+function skvett(li){
+  const m=li.getBoundingClientRect(),f=$('kropp').getBoundingClientRect(),til=[m.left+Math.min(m.width/2,190),m.top+m.height/3];
+  // Er Bucky utenfor skjermen, kommer vannet ovenfra
+  const ser=f.bottom>40&&f.top<innerHeight-40,fra=ser?[f.left+f.width*.72,f.top+f.height*.3]:[til[0]-40,Math.max(-40,m.top-170)];
+  if(ser)$('figur').classList.add('heller');
+  const s=document.createElement('div');s.id='skvett';s.setAttribute('aria-hidden','true');s.innerHTML='<svg viewBox="0 0 70 70" style="display:block;overflow:visible"><path d="M8 38C4 14 32 2 48 14S70 44 52 58S14 60 8 38Z" fill="#6fe0ff"/><path d="M18 34C18 22 30 16 40 20" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle cx="-8" cy="22" r="8" fill="#6fe0ff"/><circle cx="2" cy="4" r="5" fill="#9fe9ff"/><circle cx="-14" cy="46" r="6" fill="#3f8dff"/></svg>';
+  document.body.append(s);const t=(p,e)=>`translate(${p[0]}px,${p[1]}px) ${e}`,midt=[(fra[0]+til[0])/2+20,Math.min(fra[1],til[1])-(ser?46:0)];
+  s.animate([{transform:t(fra,'scale(.3)'),opacity:0},{transform:t(fra,'scale(.4)'),opacity:1,offset:.05},{transform:t(midt,'scale(1) rotate(60deg)'),opacity:1,offset:.5},{transform:t(til,'scale(1.4,.9) rotate(110deg)'),opacity:1,offset:.93},{transform:t(til,'scale(1.6,.6) rotate(120deg)'),opacity:0}],{duration:460,delay:130,easing:'cubic-bezier(.4,0,.7,1)',fill:'both'}).onfinish=()=>s.remove();
+}
+function dråper(li){
+  const t=li.querySelector('.tick'),x=t.offsetLeft+t.offsetWidth/2,y=t.offsetTop+t.offsetHeight/2;
+  [[-24,-34],[10,-48],[44,-40],[76,-18],[88,14],[60,44],[20,56],[-22,36],[116,-34],[124,34]].forEach(([a,b],i)=>{const d=document.createElement('span'),r=8+i%3*3;d.style.cssText=`position:absolute;left:${x-r/2}px;top:${y-r/2}px;width:${r}px;height:${r}px;border-radius:50%;background:${i%2?'#6fe0ff':'#fff'};pointer-events:none`;li.append(d);
+    d.animate([{transform:'scale(.4)',opacity:1},{opacity:1,offset:.7},{transform:`translate(${a}px,${b}px)`,opacity:0}],{duration:700,easing:'ease-out',fill:'forwards'}).onfinish=()=>d.remove()});
+}
+function feir(id){
+  const li=rows.get(id);if(!li||rolig())return;avbryt(id);
+  const steg=(ms,f)=>festT.get(id).push(setTimeout(()=>{if(rows.get(id)===li)f()},ms)),fase=n=>{fest.set(id,n);draw()};
+  festT.set(id,[]);fest.set(id,1);skvett(li);draw();
+  steg(560,()=>{fase(2);dråper(li)});steg(820,()=>$('figur').classList.remove('heller'));
+  if(!kompakt)steg(1060,()=>fase(3));
+  steg(kompakt?1200:1750,()=>{avbryt(id);draw();if(items.length&&items.every(x=>x.d.done))hopp()});
+}
 // Emojien ligger i feltet img. Tom tekst betyr at noen har valgt «ingen»
 const harValgt=d=>typeof d.img?.emoji==='string';
 const emojiAv=d=>harValgt(d)?EMOJI.finn(d.img.emoji):'';
 // Scenen bak følger emojien. Uten emoji brukes det beste forslaget
 function scene(li,e,kat){
   const n=TEMA.velg(e,kat);if(li.dataset.scene===n)return;li.dataset.scene=n;const [b,t]=TEMA.SC[n];
-  li.style.setProperty('--b',b);li.querySelector('.bg').innerHTML=`<svg viewBox="0 0 400 190" preserveAspectRatio="xMaxYMax slice">${t}</svg>`;
+  li.style.setProperty('--b',b);const g=li.querySelector('.bg');
+  if(!g.firstChild)g.innerHTML='<div class="motiv"></div><div class="vask"><svg viewBox="0 0 480 24" preserveAspectRatio="none"><path d="M0 0H480V8Q460 26 440 10T400 10T360 10T320 10T280 10T240 10T200 10T160 10T120 10T80 10T40 10T0 10Z" fill="#c4efff"/></svg></div>';
+  g.firstChild.innerHTML=`<svg viewBox="0 0 400 190" preserveAspectRatio="xMaxYMax slice">${t}</svg>`;
 }
 for(const li of document.querySelectorAll('#eks li')){const b=document.createElement('div'),i=document.createElement('i');b.className='bg';i.textContent=li.dataset.e;i.setAttribute('aria-hidden','true');li.prepend(b,i);scene(li,li.dataset.e,'')}
 // Store kort eller kompakt liste. Valget huskes i nettleseren
@@ -62,40 +93,47 @@ function visning(){
 $('visning').onclick=()=>{kompakt=!kompakt;try{localStorage.setItem('bucky-visning',kompakt?'kompakt':'store')}catch{}visning()};visning();
 function mk(id){
   const li=document.createElement('li');
-  li.innerHTML=`<div class="bg" aria-hidden="true"></div><span class="gjort" aria-hidden="true">Gjort</span><button class="tick" data-a="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5L20 7"/></svg></button><button class="emo" data-a="emoji"><span></span></button><div class="body"><h3></h3><p class="meta"></p><p class="txt"></p><p class="mem"></p></div><div class="foot"><div class="who" role="group" aria-label="Hvem er med"></div><button class="join" data-a="join"></button><button class="pen" data-a="edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16194a" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19Z"/></svg></button></div>`;
+  li.innerHTML=`<div class="bg" aria-hidden="true"></div><span class="gjort" aria-hidden="true">Gjort!</span><button class="tick" data-a="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5L20 7"/></svg></button><button class="emo" data-a="emoji"><span></span></button><div class="body"><h3></h3><p class="meta"></p><p class="txt"></p><p class="mem"></p></div><div class="foot"><div class="who" role="group" aria-label="Hvem er med"></div><button class="join" data-a="join"></button><button class="pen" data-a="edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16194a" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19Z"/></svg></button></div>`;
   li.dataset.id=id;return li;
 }
 function fill(li,d){
   const s=c=>li.querySelector(c),set=(c,t)=>{const e=s(c);if(e.textContent!==t)e.textContent=t;e.hidden=!t};
-  const done=!!str(d.done),j=joined(d),title=str(d.title)||'Uten tittel';
-  li.className=done?'done':'';set('h3',title);
+  const fase=fest.get(li.dataset.id)||0,kryss=!!str(d.done)||fase>0,done=fase?fase>1:kryss,j=joined(d),title=str(d.title)||'Uten tittel';
+  li.className=[done&&'done',fase&&'krysset',fase>1&&'vasker',fase&&fase<3&&'venter',fase===3&&'stempler hopper'].filter(Boolean).join(' ');set('h3',title);
   set('.meta',[str(d.cat),str(d.place),done?'Gjort '+fmt(d.done):fmt(d.when)].filter(Boolean).join(' · '));
   set('.txt',str(d.note));set('.mem',str(d.mem));
   ansikter(s('.who'),j.map(i=>person(i,d.joined[i])));
-  const t=s('.tick');t.disabled=!canEdit;t.setAttribute('aria-pressed',done);t.setAttribute('aria-label',(done?'Gjort: ':'Marker som gjort: ')+title);
+  const t=s('.tick');t.disabled=!canEdit;t.setAttribute('aria-pressed',kryss);t.setAttribute('aria-label',(kryss?'Gjort: ':'Marker som gjort: ')+title);
   const em=emojiAv(d),eb=s('.emo'),et=em||EMOJI.forslag(title,str(d.cat),1)[0];
   if(eb.firstChild.textContent!==et)eb.firstChild.textContent=et;
   scene(li,et,str(d.cat));
   eb.className='emo'+(em?TEMA.kort(em)?' kort':'':' tom');eb.hidden=!em&&!canEdit;eb.disabled=!canEdit;eb.setAttribute('aria-label',(em?'Bytt emoji '+em+' for ':'Legg til emoji på ')+title);
   const e=s('[data-a=edit]');e.hidden=!canEdit;e.setAttribute('aria-label','Rediger '+title);
-  const b=s('.join');b.hidden=!canEdit||!me;b.setAttribute('aria-pressed',j.includes(me));b.textContent=j.includes(me)?'Du er med':'Jeg er med';
+  const b=s('.join');b.hidden=!canEdit||!me;b.classList.toggle('minne',done);
+  if(done){b.dataset.a='minne';b.removeAttribute('aria-pressed');b.textContent=str(d.mem)?'Rediger minne':'Skriv et minne'}
+  else{b.dataset.a='join';b.setAttribute('aria-pressed',j.includes(me));b.textContent=j.includes(me)?'Du er med':'Jeg er med'}
 }
 function draw(){
   if(!loaded||!LID)return;
-  const n=items.length,k=items.filter(x=>x.d.done).length;
-  $('count').textContent=n?`${k} av ${n} gjort`:'Bøtta er tom ennå';
-  $('sub').textContent=!n?'Hva har dere lyst til å gjøre?':!k?'Hvem tar den første?':k===n?'Jeg renner over!':k/n>.5?'Mer enn halvfull. Hva gjør vi nå?':k/n===.5?'Akkurat halvfull. Hva gjør vi nå?':'Jeg fylles sakte, men sikkert.';
-  $('water').style.transform=`translateY(${n&&k?Math.round(26-26*k/n):44}px)`;
+  const gjort=x=>!!x.d.done&&!fest.has(x.id),tømt=x=>fest.has(x.id)?fest.get(x.id)>1:!!x.d.done,n=items.length,k=items.filter(tømt).length;
+  $('count').textContent=!n?'Hva skal i bøtta?':!k?'Bøtta er full!':k===n?'Tom bøtte!':`${n-k} igjen i bøtta`;
+  $('sub').textContent=!n?'Fyll meg med ting dere har lyst til å gjøre.':!k?'Hva gjør vi først?':k===n?'Dere har gjort alt. Fyll på med nye drømmer!':`${k} av ${n} er gjort. Hva blir det neste?`;
+  vann(n?k/n:0);
   $('add').hidden=$('fab').hidden=!canEdit;$('tools').hidden=!n;
   for(const b of $('tabs').children){b.setAttribute('aria-pressed',b.dataset.f===filter);b.textContent={alle:'Alle '+n,igjen:'Gjenstår '+(n-k),gjort:'Gjort '+k}[b.dataset.f]}
   const q=$('q').value.trim().toLowerCase(),so=$('sort').value;
   const at=x=>+x.d.at||0;
-  const vis=items.filter(({d})=>(filter==='alle'||(filter==='gjort')===!!d.done)&&(!q||[d.title,d.cat,d.place,d.note,d.mem].map(str).join(' ').toLowerCase().includes(q)))
-   .sort((a,b)=>(filter==='alle'?!!a.d.done-!!b.d.done:0)||(so==='folk'?joined(b.d).length-joined(a.d).length:so==='dato'?(str(a.d.done||a.d.when)||'9').localeCompare(str(b.d.done||b.d.when)||'9'):0)||at(b)-at(a));
+  const vis=items.filter(x=>(d=>(filter==='alle'||(filter==='gjort')===gjort(x))&&(!q||[d.title,d.cat,d.place,d.note,d.mem].map(str).join(' ').toLowerCase().includes(q)))(x.d))
+   .sort((a,b)=>(filter==='alle'?gjort(a)-gjort(b):0)||(so==='folk'?joined(b.d).length-joined(a.d).length:so==='dato'?(str(a.d.done||a.d.when)||'9').localeCompare(str(b.d.done||b.d.when)||'9'):0)||at(b)-at(a));
   const uten=canEdit?items.filter(x=>!harValgt(x.d)).length:0;$('mangler').hidden=!uten;$('mangler-t').textContent=uten===1?'Én ting mangler emoji.':uten+' ting mangler emoji.';
+  // Glir på plass når noe er gjort eller angret, også når en venn gjorde det
+  const nå=new Map(items.map(x=>[x.id,gjort(x)])),flytt=!rolig()&&sist?.id===LID&&[...nå].some(([i,g])=>sist.m.has(i)&&sist.m.get(i)!==g);
+  const fra=flytt?new Map([...rows].map(([i,li])=>[i,li.getBoundingClientRect()])):null,byttet=flytt?new Set([...nå].filter(([i,g])=>sist.m.get(i)!==g).map(x=>x[0])):null;sist={id:LID,m:nå};
   const ids=new Set(vis.map(x=>x.id));
   for(const [id,li] of rows)if(!ids.has(id)){li.remove();rows.delete(id)}
   vis.forEach((x,i)=>{let li=rows.get(x.id);if(!li)rows.set(x.id,li=mk(x.id));fill(li,x.d);if($('list').children[i]!==li)$('list').insertBefore(li,$('list').children[i]||null)});
+  if(flytt)for(const [i,li] of rows){const a=fra.get(i);if(!a)continue;const b=li.getBoundingClientRect(),x=a.left-b.left,y=a.top-b.top;if(!x&&!y)continue;
+    if(byttet.has(i))li.style.zIndex=3;li.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],{duration:850,easing:'cubic-bezier(.55,0,.15,1)'}).onfinish=()=>{li.style.zIndex=''}}
   $('empty').hidden=!!vis.length;
   if(!vis.length){
     $('e-h').textContent=n?'Ingen treff':'Hva skal vi finne på?';
@@ -151,7 +189,9 @@ $('list').onclick=e=>{const lid=LID;const b=e.target.closest('[data-a]');if(!b||
   if(b.dataset.a==='edit')edit(id);
   if(b.dataset.a==='emoji')velgEmoji(str(d.title),str(d.cat),emojiAv(d),e=>save(id,r=>FB.updateDoc(r,{img:{emoji:e}}),lid));
   if(b.dataset.a==='join'&&me)save(id,r=>FB.updateDoc(r,{['joined.'+me]:joined(d).includes(me)?FB.deleteField():myName()}));
-  if(b.dataset.a==='tick'){const old=str(d.done);save(id,r=>FB.updateDoc(r,{done:old?'':today()})).then(ok=>{if(ok&&!old)hopp();return ok}).then(ok=>ok&&toast(old?'Satt tilbake til gjenstår':'Gjort! Bøtta fylles.',()=>save(id,r=>FB.updateDoc(r,{done:old}),lid)))}};
+  if(b.dataset.a==='minne'){edit(id);$('e-mem').focus()}
+  if(b.dataset.a==='tick'){const old=str(d.done),sett=(v,l)=>{avbryt(id);if(v&&!old&&l===undefined)feir(id);return save(id,r=>FB.updateDoc(r,{done:v}),lid).then(ok=>{if(!ok){avbryt(id);draw()}return ok})};
+    sett(old?'':today()).then(ok=>ok&&toast(old?'Tilbake i bøtta':'Gjort!',()=>sett(old,1)))}};
 $('edit').onsubmit=async e=>{e.preventDefault();const v=vals(),id=editing;if(!v.title)return;if(await save(id,r=>FB.updateDoc(r,v))){$('dlg').close()}};
 $('cancel').onclick=()=>$('dlg').close();
 $('dlg').onclose=()=>{editing=null};
@@ -195,14 +235,13 @@ $('logout').onclick=async()=>{meny(false);await Promise.race([gåUt?.(),new Prom
 
 // ---- Visning: Mine bøtter eller én bøtte ----
 let runde=0,stopp=[],stoppFolk=null,rolle=null;
-const vann=y=>$('water').style.transform=`translateY(${y}px)`;
 function tøm(){
-  for(const f of stopp)f();stopp=[];profiler={};$('her-boks').hidden=true;stoppFolk?.();stoppFolk=null;loaded=false;canEdit=isOwner=false;rolle=null;liste=null;items=[];
+  for(const f of stopp)f();stopp=[];profiler={};for(const i of [...fest.keys()])avbryt(i);sist=null;$('her-boks').hidden=true;stoppFolk?.();stoppFolk=null;loaded=false;canEdit=isOwner=false;rolle=null;liste=null;items=[];
   for(const li of rows.values())li.remove();rows.clear();
   for(const i of ['add','fab','tools','mangler','empty','topp','hjem','velkommen','share'])$(i).hidden=true;
   document.body.classList.remove('legger');for(const i of ['dlg','share-dlg','spor','emo-dlg'])if($(i).open)$(i).close();note('');
 }
-function hide(count,sub,msg){tøm();vann(44);$('count').textContent=count;$('sub').textContent=sub;note(msg);$('topp').hidden=!user;$('navn').textContent=$('eier').textContent=''}
+function hide(count,sub,msg){tøm();vann(0);$('count').textContent=count;$('sub').textContent=sub;note(msg);$('topp').hidden=!user;$('navn').textContent=$('eier').textContent=''}
 function vis(){
   const my=++runde,id=/^#\/b\/([\w-]{1,80})$/.exec(location.hash)?.[1]||null;
   tøm();LID=id;filter='alle';$('q').value='';
@@ -210,8 +249,8 @@ function vis(){
 }
 function hjem(my){
   document.title='Bucky';
-  if(!user){vann(20);$('count').textContent='Hei, jeg er Bucky!';$('sub').textContent='Hva har dere lyst til å gjøre sammen?';$('velkommen').hidden=false;return}
-  vann(16);$('count').textContent='Hei, '+myName()+'!';$('sub').textContent='Hvilken bøtte skal vi fylle?';$('hjem').hidden=false;
+  if(!user){vann(0);$('count').textContent='Hei, jeg er Bucky!';$('sub').textContent='Hva har dere lyst til å gjøre sammen?';$('velkommen').hidden=false;return}
+  vann(0);$('count').textContent='Hei, '+myName()+'!';$('sub').textContent='Hvilken bøtte skal vi fylle?';$('hjem').hidden=false;
   let mine=null,delte=[];
   const kort=(l,min)=>{const li=document.createElement('li'),a=document.createElement('a'),p=document.createElement('p');a.href='#/b/'+l.id;a.textContent=str(l.d.name)||'Uten navn';
     p.textContent=min?(l.d.link==='none'?'Du eier den':'Du eier den · Delt med lenke'):'Eies av '+(str(l.d.ownerName)||'en venn');li.append(a,p);
@@ -248,7 +287,7 @@ function vær(id,my){
 }
 function lukket(){hide('Denne bøtta er privat','Du kan lage din egen!','Er du invitert? Logg inn med Google-kontoen du ble invitert med.');$('velkommen').hidden=false}
 function åpne(id,my){
-  $('count').textContent='Henter bøtta …';$('sub').textContent='';vann(44);
+  $('count').textContent='Henter bøtta …';$('sub').textContent='';vann(0);
   const nektet=()=>{if(my!==runde)return;
     user?hide('Bøtta er lukket','Jeg slipper bare inn inviterte.','Du er logget inn som '+mail()+', men har ikke tilgang. Be eieren invitere deg.'):lukket()};
   let itemsPå=false,rolleKlar=!user;
