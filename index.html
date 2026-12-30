@@ -114,7 +114,9 @@ main{position:relative;background:#fff;margin-inline:calc(var(--kant)*-1);paddin
 <label>Hva har dere lyst til å gjøre?<input id="new-title" maxlength="140" required autocomplete="off" placeholder="F.eks. sove i hengekøye"></label>
 <label>Kategori<select id="new-cat"></select></label>
 <button class="go">Opp i bøtta</button>
+<div id="ny-emo" class="emorad" role="group" aria-label="Velg emoji" hidden></div>
 </form>
+<div id="mangler" hidden><span id="mangler-t"></span><button id="mangler-ja">Legg til forslag</button></div>
 <div id="tools" hidden>
 <div id="tabs" role="group" aria-label="Vis"><button data-f="alle">Alle</button><button data-f="igjen">Gjenstår</button><button data-f="gjort">Gjort</button></div>
 <input id="q" type="search" placeholder="Søk" aria-label="Søk i listen">
@@ -122,7 +124,7 @@ main{position:relative;background:#fff;margin-inline:calc(var(--kant)*-1);paddin
 </div>
 <style>
 #list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-#list li{display:grid;grid-template-columns:46px minmax(0,1fr);gap:8px 14px;align-items:center;padding:12px 14px;border-radius:22px;background:var(--lys)}
+#list li{display:grid;grid-template-columns:46px auto minmax(0,1fr);gap:8px 10px;align-items:center;padding:12px 14px;border-radius:22px;background:var(--lys)}
 #list li.done{background:var(--vann)}
 #list h3{font-size:clamp(17px,2.3vw,20px);overflow-wrap:anywhere}
 .tick{align-self:start;width:46px;height:46px;padding:0;border:4px solid var(--blå);border-radius:50%;display:grid;place-items:center}
@@ -134,10 +136,17 @@ main{position:relative;background:#fff;margin-inline:calc(var(--kant)*-1);paddin
 .av::after{content:attr(data-navn);position:absolute;z-index:4;left:-4px;bottom:calc(100% + 7px);width:max-content;max-width:min(230px,60vw);padding:5px 12px;border-radius:14px;background:var(--ink);color:#fff;font-size:14px;font-weight:700;line-height:1.3;text-align:left;overflow-wrap:anywhere;opacity:0;visibility:hidden;pointer-events:none}
 .av:hover::after,.av:focus-visible::after{opacity:1;visibility:visible}
 #her-boks{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin-top:8px;font-size:15px;font-weight:800}#her .fjes{box-shadow:0 0 0 2px #fff,0 0 0 4px #1f9d61}#her{gap:10px}
-.foot{grid-column:2;display:flex;gap:8px}.foot:not(:has(button:not([hidden]))){display:none}
+.body{grid-column:3;grid-row:1}
+.emo{grid-column:2;align-self:start;width:46px;height:46px;padding:0;border-radius:16px;background:none;font-size:33px;line-height:1;display:grid;place-items:center}.emo:disabled{cursor:default;color:inherit}
+.emo.tom{border:2px dashed #9a9cc0;font-size:22px}.emo.tom span{filter:grayscale(1);opacity:.55}
+.emorad{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;padding:4px;margin:-4px}.emorad button,.emogrid button{flex:none;width:46px;height:46px;padding:0;border-radius:15px;background:var(--lys);font-size:26px;line-height:1}
+.emorad button.ord{width:auto;padding:0 15px;font-size:15px}.emorad button[aria-pressed=true],.emogrid button[aria-pressed=true]{background:var(--gul);box-shadow:inset 0 0 0 3px var(--ink)}
+#mangler{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 12px 10px 18px;border-radius:24px;background:var(--fane);font-weight:700;margin-bottom:14px}
+.emogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}.emogrid button{width:100%}
+.foot{grid-column:3;display:flex;gap:8px}.foot:not(:has(button:not([hidden]))){display:none}
 .join[aria-pressed=true]{background:var(--blå);color:#fff}
 .pen{width:44px;padding:0;display:grid;place-items:center}
-@media(min-width:640px){#list li{grid-template-columns:46px minmax(0,1fr) auto;padding:13px 16px}.foot{grid-column:3}}
+@media(min-width:640px){#list li{grid-template-columns:46px auto minmax(0,1fr) auto;padding:13px 16px;column-gap:14px}.foot{grid-column:4;grid-row:1}}
 #empty{padding:22px 4px;max-width:52ch}#empty h2{font-size:28px;margin-bottom:8px}#ideas{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}#ideas button{background:var(--fane)}
 </style>
 <style>
@@ -165,7 +174,7 @@ main{position:relative;background:#fff;margin-inline:calc(var(--kant)*-1);paddin
 <button class="go" id="start">Lag din første bøtte</button>
 <p class="liten">Det er gratis. Du logger inn med Google-kontoen din, og bøtta er privat til du deler den.</p>
 <h3>Slik kan den se ut</h3>
-<ul id="eks"><li><i></i><b>Sove i hengekøye</b><span>Til sommeren · 3 er med</span></li><li><i></i><b>Lage ramen fra bunnen</b><span>Når som helst · 2 er med</span></li><li><i><svg width="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-label="Gjort"><path d="M5 13l5 5L20 7"/></svg></i><b>Bade i sjøen i januar</b><span>«Aldri igjen. Jo, neste år.»</span></li></ul>
+<ul id="eks"><li><i></i><b>🏕️ Sove i hengekøye</b><span>Til sommeren · 3 er med</span></li><li><i></i><b>🍜 Lage ramen fra bunnen</b><span>Når som helst · 2 er med</span></li><li><i><svg width="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-label="Gjort"><path d="M5 13l5 5L20 7"/></svg></i><b>🥶 Bade i sjøen i januar</b><span>«Aldri igjen. Jo, neste år.»</span></li></ul>
 </section>
 <section id="hjem" hidden>
 <h2 class="tittel">Mine bøtter</h2>
@@ -185,9 +194,9 @@ dialog::backdrop{background:#16194aa6}dialog h2{font-size:28px;color:var(--blå)
 .acts{display:flex;flex-wrap:wrap;gap:10px}#del{color:var(--red);margin-right:auto}
 #acc h3{font-size:19px}#invite{display:flex;flex-wrap:wrap;gap:10px;align-items:end}#invite label{flex:1 1 220px}
 #people{list-style:none;margin:0;padding:0}#people li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:2px solid var(--fane);overflow-wrap:anywhere}
-#people li>span{flex:1 1 150px}#people li{flex-wrap:wrap}#people select{flex:0 1 170px;width:auto;min-height:44px;border-width:2px}#people .kop{min-height:44px}#link-info{font-size:15px;color:var(--soft);margin-top:-6px}#omdop{display:flex;gap:10px;align-items:end}#omdop label{flex:1}#slett{color:var(--red);margin-right:auto}#invite label+label{flex:0 1 170px}#spor h2{margin-bottom:10px}#spor .acts{margin-top:20px;justify-content:flex-end}
+#people li>span{flex:1 1 150px}#people li{flex-wrap:wrap}#people select{flex:0 1 170px;width:auto;min-height:44px;border-width:2px}#people .kop{min-height:44px}#link-info{font-size:15px;color:var(--soft);margin-top:-6px}#omdop{display:flex;gap:10px;align-items:end}#omdop label{flex:1}#slett{color:var(--red);margin-right:auto}#invite label+label{flex:0 1 170px}#em{display:grid;gap:14px}#em h3{font-size:16px;margin:12px 0 6px}#em-t{font-weight:700;overflow-wrap:anywhere;margin-top:-8px}#em-ingen{margin-right:auto}#spor h2{margin-bottom:10px}#spor .acts{margin-top:20px;justify-content:flex-end}
 #toast{position:fixed;z-index:3;inset:auto 16px calc(84px + env(safe-area-inset-bottom,0px));margin:auto;width:fit-content;max-width:calc(100% - 32px);display:flex;gap:14px;align-items:center;padding:10px 20px;border-radius:26px;background:var(--ink);color:#fff;font-weight:700}
-#undo{background:#fff;color:var(--ink)}@media(min-width:640px){#toast{bottom:20px}}
+#undo{flex:none;background:#fff;color:var(--ink)}@media(min-width:640px){#toast{bottom:20px}}
 </style>
 <dialog id="dlg" aria-labelledby="d-h"><form id="edit">
 <h2 id="d-h">Rediger</h2>
@@ -208,11 +217,19 @@ dialog::backdrop{background:#16194aa6}dialog h2{font-size:28px;color:var(--blå)
 <form id="omdop"><label>Navn på bøtta<input id="nytt-navn" maxlength="80" required autocomplete="off"></label><button>Lagre navn</button></form>
 <div class="acts"><button id="slett">Slett bøtta</button><button class="go" id="share-close">Ferdig</button></div>
 </div></dialog>
+<dialog id="emo-dlg" aria-labelledby="em-h"><div id="em">
+<h2 id="em-h">Velg emoji</h2><p id="em-t"></p>
+<div class="emorad" id="em-f" role="group" aria-label="Forslag"></div>
+<label>Skriv inn en annen<input id="em-inn" autocomplete="off" placeholder="Bruk emoji-tastaturet"></label>
+<div id="em-g"></div>
+<div class="acts"><button id="em-ingen">Ingen emoji</button><button id="em-lukk">Avbryt</button></div>
+</div></dialog>
 <dialog id="spor" aria-labelledby="sp-t"><h2 id="sp-t"></h2><p id="sp-p"></p><div class="acts"><button id="sp-nei">Avbryt</button><button class="go" id="sp-ja"></button></div></dialog>
 <div id="toast" role="status" hidden><span id="t-m"></span><button id="undo">Angre</button></div>
 
 <script src="firebase.js"></script>
 <script src="config.js"></script>
+<script src="emoji.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

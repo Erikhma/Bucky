@@ -44,9 +44,12 @@ function ansikter(boks,l){
 let profiler={};
 const person=(id,reserve)=>({id,navn:str(profiler[id]?.name)||reserve||'En venn',bilde:trygtBilde(profiler[id]?.photo)});
 function hopp(){const k=$('kropp');k.classList.remove('hopp');k.getBoundingClientRect();k.classList.add('hopp')}
+// Emojien ligger i feltet img. Tom tekst betyr at noen har valgt «ingen»
+const harValgt=d=>typeof d.img?.emoji==='string';
+const emojiAv=d=>harValgt(d)?EMOJI.finn(d.img.emoji):'';
 function mk(id){
   const li=document.createElement('li');
-  li.innerHTML=`<button class="tick" data-a="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5L20 7"/></svg></button><div class="body"><h3></h3><p class="meta"></p><p class="txt"></p><p class="mem"></p><div class="who" role="group" aria-label="Hvem er med"></div></div><div class="foot"><button class="join" data-a="join"></button><button class="pen" data-a="edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16194a" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19Z"/></svg></button></div>`;
+  li.innerHTML=`<button class="tick" data-a="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5L20 7"/></svg></button><button class="emo" data-a="emoji"><span></span></button><div class="body"><h3></h3><p class="meta"></p><p class="txt"></p><p class="mem"></p><div class="who" role="group" aria-label="Hvem er med"></div></div><div class="foot"><button class="join" data-a="join"></button><button class="pen" data-a="edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16194a" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19Z"/></svg></button></div>`;
   li.dataset.id=id;return li;
 }
 function fill(li,d){
@@ -57,6 +60,9 @@ function fill(li,d){
   set('.txt',str(d.note));set('.mem',str(d.mem));
   ansikter(s('.who'),j.map(i=>person(i,d.joined[i])));
   const t=s('.tick');t.disabled=!canEdit;t.setAttribute('aria-pressed',done);t.setAttribute('aria-label',(done?'Gjort: ':'Marker som gjort: ')+title);
+  const em=emojiAv(d),eb=s('.emo'),et=em||EMOJI.forslag(title,str(d.cat),1)[0];
+  if(eb.firstChild.textContent!==et)eb.firstChild.textContent=et;
+  eb.className='emo'+(em?'':' tom');eb.hidden=!em&&!canEdit;eb.disabled=!canEdit;eb.setAttribute('aria-label',(em?'Bytt emoji '+em+' for ':'Legg til emoji på ')+title);
   const e=s('[data-a=edit]');e.hidden=!canEdit;e.setAttribute('aria-label','Rediger '+title);
   const b=s('.join');b.hidden=!canEdit||!me;b.setAttribute('aria-pressed',j.includes(me));b.textContent=j.includes(me)?'Du er med':'Jeg er med';
 }
@@ -72,6 +78,7 @@ function draw(){
   const at=x=>+x.d.at||0;
   const vis=items.filter(({d})=>(filter==='alle'||(filter==='gjort')===!!d.done)&&(!q||[d.title,d.cat,d.place,d.note,d.mem].map(str).join(' ').toLowerCase().includes(q)))
    .sort((a,b)=>(filter==='alle'?!!a.d.done-!!b.d.done:0)||(so==='folk'?joined(b.d).length-joined(a.d).length:so==='dato'?(str(a.d.done||a.d.when)||'9').localeCompare(str(b.d.done||b.d.when)||'9'):0)||at(b)-at(a));
+  const uten=canEdit?items.filter(x=>!harValgt(x.d)).length:0;$('mangler').hidden=!uten;$('mangler-t').textContent=uten===1?'Én ting mangler emoji.':uten+' ting mangler emoji.';
   const ids=new Set(vis.map(x=>x.id));
   for(const [id,li] of rows)if(!ids.has(id)){li.remove();rows.delete(id)}
   vis.forEach((x,i)=>{let li=rows.get(x.id);if(!li)rows.set(x.id,li=mk(x.id));fill(li,x.d);if($('list').children[i]!==li)$('list').insertBefore(li,$('list').children[i]||null)});
@@ -91,17 +98,44 @@ function edit(id,v){
 const FIELDS=['title','cat','place','when','done','note','mem'];
 const vals=()=>Object.fromEntries(FIELDS.map(k=>[k,$('e-'+k).value.trim()]));
 
+// ---- Emoji ----
+const knapp=(t,på,fn,ord)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-pressed',på);if(ord)b.className='ord';b.onclick=fn;return b};
+function velgEmoji(tittel,kat,nå,ferdig){
+  const valg=e=>{$('emo-dlg').close();ferdig(e)};
+  $('em-t').textContent=tittel;$('em-inn').value='';
+  $('em-f').replaceChildren(...EMOJI.forslag(tittel,kat,8).map(e=>knapp(e,e===nå,()=>valg(e))));
+  $('em-g').replaceChildren(...Object.entries(EMOJI.GRUPPER).flatMap(([n,l])=>{const h=document.createElement('h3'),g=document.createElement('div');h.textContent=n;g.className='emogrid';g.append(...l.split(' ').map(e=>knapp(e,e===nå,()=>valg(e))));return [h,g]}));
+  $('em-inn').oninput=()=>{const e=EMOJI.finn($('em-inn').value);if(e)valg(e)};
+  $('em-ingen').onclick=()=>valg('');$('em-lukk').onclick=()=>$('emo-dlg').close();
+  $('emo-dlg').showModal();$('emo-dlg').scrollTop=0;
+}
+// Mens du skriver: det beste forslaget er valgt til du velger selv
+let nyEmoji='',selv=false;
+function nyRad(){
+  const t=$('new-title').value.trim(),kat=$('new-cat').value,l=EMOJI.forslag(t,kat,6);
+  if(!t)selv=false;if(!selv)nyEmoji=t?l[0]:'';$('ny-emo').hidden=!t;if(!t)return;
+  const velg=e=>{nyEmoji=e;selv=true;nyRad()},vis=nyEmoji&&!l.includes(nyEmoji)?[nyEmoji,...l.slice(0,5)]:l;
+  $('ny-emo').replaceChildren(...vis.map(e=>knapp(e,e===nyEmoji,()=>velg(e))),knapp('Flere',false,()=>velgEmoji(t,kat,nyEmoji,velg),true),knapp('Ingen',!nyEmoji,()=>velg(''),true));
+}
+$('new-title').addEventListener('input',nyRad);$('new-cat').addEventListener('change',nyRad);
+$('mangler-ja').onclick=async()=>{
+  const lid=LID,l=items.filter(x=>!harValgt(x.d)).map(x=>[x.id,EMOJI.forslag(str(x.d.title),str(x.d.cat),1)[0]]);
+  const ok=await Promise.all(l.map(([id,e])=>save(id,r=>FB.updateDoc(r,{img:{emoji:e}}),lid)));
+  if(ok.every(Boolean))toast('Emojier lagt til. Trykk på en for å bytte.',()=>l.forEach(([id])=>save(id,r=>FB.updateDoc(r,{img:FB.deleteField()}),lid)));
+};
+
 $('add').onsubmit=async e=>{e.preventDefault();const title=$('new-title').value.trim();if(!title||!LID)return;
-  const doc={title,cat:$('new-cat').value,at:Date.now(),done:'',joined:{[me]:myName()}};
-  $('new-title').value='';document.body.classList.remove('legger');const id=FB.doc(FB.collection(db,ROT,'lists',LID,'items')).id;
+  const doc={title,cat:$('new-cat').value,at:Date.now(),done:'',joined:{[me]:myName()},img:{emoji:nyEmoji}};
+  $('new-title').value='';nyRad();document.body.classList.remove('legger');const id=FB.doc(FB.collection(db,ROT,'lists',LID,'items')).id;
   filter=filter==='gjort'?'alle':filter;$('q').value='';
-  if(!await save(id,r=>FB.setDoc(r,doc))&&!$('new-title').value){$('new-title').value=title;document.body.classList.add('legger')}};
+  if(!await save(id,r=>FB.setDoc(r,doc))&&!$('new-title').value){$('new-title').value=title;nyRad();document.body.classList.add('legger')}};
 // På små skjermer åpnes feltet med knappen nederst
 const åpneFelt=()=>{document.body.classList.add('legger');$('new-title').focus();$('add').scrollIntoView({block:'center'})};
 $('fab').onclick=åpneFelt;
-$('ideas').onclick=e=>{if(e.target.tagName==='BUTTON'){$('new-title').value=e.target.textContent;åpneFelt()}};
+$('ideas').onclick=e=>{if(e.target.tagName==='BUTTON'){$('new-title').value=e.target.textContent;nyRad();åpneFelt()}};
 $('list').onclick=e=>{const lid=LID;const b=e.target.closest('[data-a]');if(!b||!canEdit)return;const id=b.closest('li').dataset.id,d=items.find(x=>x.id===id)?.d;if(!d)return;
   if(b.dataset.a==='edit')edit(id);
+  if(b.dataset.a==='emoji')velgEmoji(str(d.title),str(d.cat),emojiAv(d),e=>save(id,r=>FB.updateDoc(r,{img:{emoji:e}}),lid));
   if(b.dataset.a==='join'&&me)save(id,r=>FB.updateDoc(r,{['joined.'+me]:joined(d).includes(me)?FB.deleteField():myName()}));
   if(b.dataset.a==='tick'){const old=str(d.done);save(id,r=>FB.updateDoc(r,{done:old?'':today()})).then(ok=>{if(ok&&!old)hopp();return ok}).then(ok=>ok&&toast(old?'Satt tilbake til gjenstår':'Gjort! Bøtta fylles.',()=>save(id,r=>FB.updateDoc(r,{done:old}),lid)))}};
 $('edit').onsubmit=async e=>{e.preventDefault();const v=vals(),id=editing;if(!v.title)return;if(await save(id,r=>FB.updateDoc(r,v))){$('dlg').close()}};
@@ -151,8 +185,8 @@ const vann=y=>$('water').style.transform=`translateY(${y}px)`;
 function tøm(){
   for(const f of stopp)f();stopp=[];profiler={};$('her-boks').hidden=true;stoppFolk?.();stoppFolk=null;loaded=false;canEdit=isOwner=false;rolle=null;liste=null;items=[];
   for(const li of rows.values())li.remove();rows.clear();
-  for(const i of ['add','fab','tools','empty','topp','hjem','velkommen','share'])$(i).hidden=true;
-  document.body.classList.remove('legger');for(const i of ['dlg','share-dlg','spor'])if($(i).open)$(i).close();note('');
+  for(const i of ['add','fab','tools','mangler','empty','topp','hjem','velkommen','share'])$(i).hidden=true;
+  document.body.classList.remove('legger');for(const i of ['dlg','share-dlg','spor','emo-dlg'])if($(i).open)$(i).close();note('');
 }
 function hide(count,sub,msg){tøm();vann(44);$('count').textContent=count;$('sub').textContent=sub;note(msg);$('topp').hidden=!user;$('navn').textContent=$('eier').textContent=''}
 function vis(){
