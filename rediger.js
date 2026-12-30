@@ -1,7 +1,7 @@
 // Datoer kan være en dag (2027-01-16), en uke (2027-W02) eller en måned (2027-01)
 const NÅR=(()=>{
-  const MND=ENGELSK?['January','February','March','April','May','June','July','August','September','October','November','December']:['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'];
-  const P=ENGELSK?'':'.';
+  const MND=L.mnd;
+  const P=L.dagtegn;
   const p=n=>String(n).padStart(2,'0'),iso=d=>`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`,pluss=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
   const mandag=d=>pluss(d,-((d.getDay()+6)%7));
   // Uken hører til året der torsdagen ligger
@@ -15,7 +15,7 @@ const NÅR=(()=>{
     if(m=/^(\d{4})-(\d\d)$/.exec(s))return +m[2]>0&&+m[2]<13?{type:'mnd',d:new Date(+m[1],m[2]-1,1),slutt:new Date(+m[1],+m[2],0)}:null;
     return null;
   }
-  function tekst(s){const v=les(s);if(!v)return '';const å=v.d.getFullYear(),m=MND[v.d.getMonth()];return v.type==='dag'?`${v.d.getDate()}${P} ${m} ${å}`:v.type==='uke'?`${ENGELSK?'week':'uke'} ${v.nr}, ${v.år}`:`${m} ${å}`}
+  function tekst(s){const v=les(s);if(!v)return '';const å=v.d.getFullYear(),m=MND[v.d.getMonth()];return v.type==='dag'?`${v.d.getDate()}${P} ${m} ${å}`:v.type==='uke'?`${L.uke} ${v.nr}, ${v.år}`:`${m} ${å}`}
   // Sorteres etter siste mulige dag. Er den lik, kommer det mest presise først
   const nøkkel=s=>{const v=les(s);return v?iso(v.slutt)+{dag:0,uke:1,mnd:2}[v.type]:'9'};
   const spenn=(a,b)=>a.getMonth()===b.getMonth()?`${a.getDate()}${P}–${b.getDate()}${P} ${MND[b.getMonth()]}`:`${a.getDate()}${P} ${MND[a.getMonth()]} – ${b.getDate()}${P} ${MND[b.getMonth()]}`;
