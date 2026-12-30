@@ -248,19 +248,28 @@ function vis(){
   tøm();LID=id;filter='alle';$('q').value='';
   if(id)åpne(id,my);else hjem(my);
 }
+// En liten Bucky til kortene på forsiden, med eget vannivå. Tegnes av den store
+const småBucky=(()=>{const s=$('figur').querySelector('svg').cloneNode(true),g=(i,k)=>{const e=s.querySelector('#'+i);e.removeAttribute('id');e.removeAttribute('style');if(k)e.setAttribute('class',k)};
+  s.querySelector('defs').remove();s.querySelector('ellipse').remove();g('kropp');g('water','v');g('topp-vann','tv');s.setAttribute('class','mini');s.setAttribute('viewBox','0 4 300 300');return s})();
 function hjem(my){
   document.title='Bucky';
   if(!user){vann(0);$('count').textContent=T('Hei, jeg er Bucky!');$('sub').textContent=T('Hva har dere lyst til å gjøre sammen?');$('velkommen').hidden=false;return}
   vann(0);$('count').textContent=T('Hei, {0}!',myName());$('sub').textContent=T('Hvilken bøtte skal vi fylle?');$('hjem').hidden=false;
-  let mine=null,delte=[];const antall=new Map(),lytter=new Set();
-  const kort=(l,min)=>{const li=document.createElement('li'),a=document.createElement('a'),p=document.createElement('p');a.href='#/b/'+l.id;a.textContent=str(l.d.name)||T('Uten navn');
-    p.textContent=min?(l.d.link==='none'?T('Du eier den'):T('Du eier den · Delt med lenke')):T('Eies av {0}',str(l.d.ownerName)||T('en venn'));li.append(a,p);
+  let mine=null,delte=[];const antall=new Map(),lytter=new Set(),nivå=new Map(),teller=new Set();
+  // Hvor full bøtta er: full når ingenting er gjort, tom når alt er gjort
+  const fyll=li=>{const x=nivå.get(li.dataset.id);if(!x)return;const t=x.n?x.k/x.n:0;li.classList.add('klar');
+    li.querySelector('.v').style.transform=`translateY(${Math.round(172*t)}px)`;li.querySelector('.tv').style.opacity=t<.2?1:0;
+    li.querySelector('.status').textContent=!x.n?T('Ingenting i bøtta ennå'):x.k===x.n?T('Tom bøtte! Alt er gjort'):T('{0} av {1} igjen',x.n-x.k,x.n)};
+  const tell=l=>{if(teller.has(l.id))return;teller.add(l.id);stopp.push(FB.onSnapshot(C('lists',l.id,'items'),s=>{if(my!==runde)return;
+    nivå.set(l.id,{n:s.docs.length,k:s.docs.filter(x=>str(x.data().done)).length});for(const li of document.querySelectorAll('.botter li'))if(li.dataset.id===l.id){li.getBoundingClientRect();fyll(li)}},()=>teller.delete(l.id)))};
+  const kort=(l,min)=>{const li=document.createElement('li'),a=document.createElement('a'),p=document.createElement('p'),st=document.createElement('p');li.dataset.id=l.id;st.className='status';a.href='#/b/'+l.id;a.textContent=str(l.d.name)||T('Uten navn');
+    p.textContent=min?(l.d.link==='none'?T('Du eier den'):T('Du eier den · Delt med lenke')):T('Eies av {0}',str(l.d.ownerName)||T('en venn'));li.append(a,st,p,småBucky.cloneNode(true));fyll(li);
     if(min&&antall.get(l.id)){const s=document.createElement('p');s.className='merke';s.textContent=antall.get(l.id)===1?T('Én spør om tilgang'):T('{0} spør om tilgang',antall.get(l.id));li.append(s)}
-    if(!min){li.className='delt';const b=document.createElement('button');b.textContent=T('Fjern');b.setAttribute('aria-label',T('Fjern {0} fra oversikten',a.textContent));b.onclick=()=>FB.deleteDoc(D('invites',mail(),'lists',l.id)).catch(fail);li.append(b)}
+    if(!min){li.classList.add('delt');const b=document.createElement('button');b.textContent=T('Fjern');b.setAttribute('aria-label',T('Fjern {0} fra oversikten',a.textContent));b.onclick=()=>FB.deleteDoc(D('invites',mail(),'lists',l.id)).catch(fail);li.append(b)}
     return li};
   const tegn=()=>{if(my!==runde)return;const f=(a,b)=>(+b.d.at||0)-(+a.d.at||0);
-    if(mine){$('mine').replaceChildren(...mine.sort(f).map(l=>kort(l,true)));$('ingen').hidden=!!mine.length}
-    const egne=new Set((mine||[]).map(l=>l.id)),d=delte.filter(l=>!egne.has(l.id)).sort(f);$('delte').replaceChildren(...d.map(l=>kort(l,false)));$('delt-boks').hidden=!d.length};
+    if(mine){mine.forEach(tell);$('mine').replaceChildren(...mine.sort(f).map(l=>kort(l,true)));$('ingen').hidden=!!mine.length}
+    const egne=new Set((mine||[]).map(l=>l.id)),d=delte.filter(l=>!egne.has(l.id)).sort(f);d.forEach(tell);$('delte').replaceChildren(...d.map(l=>kort(l,false)));$('delt-boks').hidden=!d.length};
   $('mine').replaceChildren();$('ingen').hidden=true;$('delt-boks').hidden=true;
   const feil=()=>{if(my===runde)note(T('Får ikke hentet bøttene. Er de nye reglene lagt inn i Firebase? Last siden på nytt etterpå.'))};
   stopp.push(FB.onSnapshot(FB.query(C('lists'),FB.where('owner','==',me)),s=>{mine=s.docs.map(x=>({id:x.id,d:x.data()}));tegn();
