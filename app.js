@@ -118,7 +118,7 @@ function draw(){
   const gjort=x=>!!x.d.done&&!fest.has(x.id),tømt=x=>fest.has(x.id)?fest.get(x.id)>1:!!x.d.done,n=items.length,k=items.filter(tømt).length;
   $('count').textContent=!n?T('Hva skal i bøtta?'):!k?T('Bøtta er full!'):k===n?T('Tom bøtte!'):T('{0} igjen i bøtta',n-k);
   $('sub').textContent=!n?T('Fyll meg med ting dere har lyst til å gjøre.'):!k?T('Hva gjør vi først?'):k===n?T('Dere har gjort alt. Fyll på med nye drømmer!'):T('{0} av {1} er gjort. Hva blir det neste?',k,n);
-  vann(n?k/n:0);
+  vann(n?k/n:1);
   $('add').hidden=$('fab').hidden=!canEdit;$('tools').hidden=!n;
   for(const b of $('tabs').children){b.setAttribute('aria-pressed',b.dataset.f===filter);b.textContent={alle:T('Alle')+' '+n,igjen:T('Gjenstår')+' '+(n-k),gjort:T('Gjort')+' '+k}[b.dataset.f]}
   const q=$('q').value.trim().toLowerCase(),so=$('sort').value;
@@ -256,8 +256,8 @@ function hjem(my){
   if(!user){vann(0);$('count').textContent=T('Hei, jeg er Bucky!');$('sub').textContent=T('Hva har dere lyst til å gjøre sammen?');$('velkommen').hidden=false;return}
   vann(0);$('count').textContent=T('Hei, {0}!',myName());$('sub').textContent=T('Hvilken bøtte skal vi fylle?');$('hjem').hidden=false;
   let mine=null,delte=[];const antall=new Map(),lytter=new Set(),nivå=new Map(),teller=new Set();
-  // Hvor full bøtta er: full når ingenting er gjort, tom når alt er gjort
-  const fyll=li=>{const x=nivå.get(li.dataset.id);if(!x)return;const t=x.n?x.k/x.n:0;li.classList.add('klar');
+  // Hvor full bøtta er: full når ingenting er gjort, tom når alt er gjort eller ingenting er lagt til
+  const fyll=li=>{const x=nivå.get(li.dataset.id);if(!x)return;const t=x.n?x.k/x.n:1;li.classList.add('klar');
     li.querySelector('.v').style.transform=`translateY(${Math.round(172*t)}px)`;li.querySelector('.tv').style.opacity=t<.2?1:0;
     li.querySelector('.status').textContent=!x.n?T('Ingenting i bøtta ennå'):x.k===x.n?T('Tom bøtte! Alt er gjort'):T('{0} av {1} igjen',x.n-x.k,x.n)};
   const tell=l=>{if(teller.has(l.id))return;teller.add(l.id);stopp.push(FB.onSnapshot(C('lists',l.id,'items'),s=>{if(my!==runde)return;
