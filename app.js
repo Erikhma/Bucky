@@ -38,7 +38,7 @@ function ansikt(el,navn,bilde){
 }
 // liste: [{id,navn,bilde}]. Tegnes bare på nytt når noe er endret, så navnet ikke blinker bort
 function ansikter(boks,l){
-  const k=JSON.stringify(l);if(boks.dataset.k===k)return;boks.dataset.k=k;boks.hidden=!l.length;
+  const k=JSON.stringify(l);if(boks.dataset.k===k)return;boks.dataset.k=k;boks.hidden=!l.length;if(l.length>3)boks.dataset.mer='+'+(l.length-3);else delete boks.dataset.mer;
   boks.replaceChildren(...l.map(p=>{const b=document.createElement('button'),r=document.createElement('span');b.type='button';b.className='av';b.dataset.navn=p.navn;b.setAttribute('aria-label',p.navn);r.className='fjes';r.style.background=farge(p.id);ansikt(r,p.navn,p.bilde);b.append(r);return b}));
 }
 let profiler={};
@@ -47,9 +47,22 @@ function hopp(){const k=$('kropp');k.classList.remove('hopp');k.getBoundingClien
 // Emojien ligger i feltet img. Tom tekst betyr at noen har valgt «ingen»
 const harValgt=d=>typeof d.img?.emoji==='string';
 const emojiAv=d=>harValgt(d)?EMOJI.finn(d.img.emoji):'';
+// Scenen bak følger emojien. Uten emoji brukes det beste forslaget
+function scene(li,e,kat){
+  const n=TEMA.velg(e,kat);if(li.dataset.scene===n)return;li.dataset.scene=n;const [b,t]=TEMA.SC[n];
+  li.style.setProperty('--b',b);li.querySelector('.bg').innerHTML=`<svg viewBox="0 0 400 190" preserveAspectRatio="xMaxYMax slice">${t}</svg>`;
+}
+for(const li of document.querySelectorAll('#eks li')){const b=document.createElement('div'),i=document.createElement('i');b.className='bg';i.textContent=li.dataset.e;i.setAttribute('aria-hidden','true');li.prepend(b,i);scene(li,li.dataset.e,'')}
+// Store kort eller kompakt liste. Valget huskes i nettleseren
+let kompakt=false;try{kompakt=localStorage.getItem('bucky-visning')==='kompakt'}catch{}
+function visning(){
+  $('list').classList.toggle('kompakt',kompakt);const t=kompakt?'Vis store kort':'Vis kompakt liste';$('visning').setAttribute('aria-label',t);$('visning').title=t;
+  $('visning').innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="#16194a" aria-hidden="true">'+(kompakt?'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>':'<rect x="3" y="4" width="18" height="4" rx="2"/><rect x="3" y="10" width="18" height="4" rx="2"/><rect x="3" y="16" width="18" height="4" rx="2"/>')+'</svg>';
+}
+$('visning').onclick=()=>{kompakt=!kompakt;try{localStorage.setItem('bucky-visning',kompakt?'kompakt':'store')}catch{}visning()};visning();
 function mk(id){
   const li=document.createElement('li');
-  li.innerHTML=`<button class="tick" data-a="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5L20 7"/></svg></button><button class="emo" data-a="emoji"><span></span></button><div class="body"><h3></h3><p class="meta"></p><p class="txt"></p><p class="mem"></p><div class="who" role="group" aria-label="Hvem er med"></div></div><div class="foot"><button class="join" data-a="join"></button><button class="pen" data-a="edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16194a" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19Z"/></svg></button></div>`;
+  li.innerHTML=`<div class="bg" aria-hidden="true"></div><span class="gjort" aria-hidden="true">Gjort</span><button class="tick" data-a="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5L20 7"/></svg></button><button class="emo" data-a="emoji"><span></span></button><div class="body"><h3></h3><p class="meta"></p><p class="txt"></p><p class="mem"></p></div><div class="foot"><div class="who" role="group" aria-label="Hvem er med"></div><button class="join" data-a="join"></button><button class="pen" data-a="edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16194a" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19Z"/></svg></button></div>`;
   li.dataset.id=id;return li;
 }
 function fill(li,d){
@@ -62,7 +75,8 @@ function fill(li,d){
   const t=s('.tick');t.disabled=!canEdit;t.setAttribute('aria-pressed',done);t.setAttribute('aria-label',(done?'Gjort: ':'Marker som gjort: ')+title);
   const em=emojiAv(d),eb=s('.emo'),et=em||EMOJI.forslag(title,str(d.cat),1)[0];
   if(eb.firstChild.textContent!==et)eb.firstChild.textContent=et;
-  eb.className='emo'+(em?'':' tom');eb.hidden=!em&&!canEdit;eb.disabled=!canEdit;eb.setAttribute('aria-label',(em?'Bytt emoji '+em+' for ':'Legg til emoji på ')+title);
+  scene(li,et,str(d.cat));
+  eb.className='emo'+(em?TEMA.kort(em)?' kort':'':' tom');eb.hidden=!em&&!canEdit;eb.disabled=!canEdit;eb.setAttribute('aria-label',(em?'Bytt emoji '+em+' for ':'Legg til emoji på ')+title);
   const e=s('[data-a=edit]');e.hidden=!canEdit;e.setAttribute('aria-label','Rediger '+title);
   const b=s('.join');b.hidden=!canEdit||!me;b.setAttribute('aria-pressed',j.includes(me));b.textContent=j.includes(me)?'Du er med':'Jeg er med';
 }

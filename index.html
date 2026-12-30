@@ -101,10 +101,10 @@ main{position:relative;background:#fff;margin-inline:calc(var(--kant)*-1);paddin
 #note{padding:13px 18px;border-radius:20px;background:var(--fane);font-weight:700;margin-bottom:16px;overflow-wrap:anywhere}
 #tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 #tabs{display:flex;gap:8px;flex:1 1 100%}#tabs button{flex:1;padding-inline:4px;white-space:nowrap;background:var(--fane)}#tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
-#q,#sort{flex:1 1 130px;width:auto;min-height:46px;border-width:2px}
+#q,#sort{flex:1 1 90px;width:auto;min-height:46px;border-width:2px}@media(max-width:639px){#q,#sort{padding-inline:12px;font-size:16px}}
 #fab{position:fixed;z-index:2;inset:auto var(--kant) calc(14px + env(safe-area-inset-bottom,0px));min-height:58px;border-radius:29px;font-size:18px;box-shadow:0 0 0 8px #fff}
 @media(max-width:639px){body:not(.legger) #add{display:none}.legger #fab{display:none}}
-@media(min-width:640px){#fab{display:none}#add{grid-template-columns:minmax(0,1fr) 170px auto}#add label:first-child{grid-column:auto}#q{flex:2 1 200px}#sort{flex:1 1 180px}}
+@media(min-width:640px){#fab{display:none}#add{grid-template-columns:minmax(0,1fr) 170px auto}#add label:first-child{grid-column:auto}#q{flex:2 1 110px}#sort{flex:1 1 150px}}
 @media(min-width:1300px){#tabs{flex:0 1 auto}#tabs button{flex:none;padding-inline:18px}}
 </style>
 <main>
@@ -121,32 +121,59 @@ main{position:relative;background:#fff;margin-inline:calc(var(--kant)*-1);paddin
 <div id="tabs" role="group" aria-label="Vis"><button data-f="alle">Alle</button><button data-f="igjen">Gjenstår</button><button data-f="gjort">Gjort</button></div>
 <input id="q" type="search" placeholder="Søk" aria-label="Søk i listen">
 <select id="sort" aria-label="Sorter"><option value="ny">Nyeste først</option><option value="folk">Flest påmeldte</option><option value="dato">Når</option></select>
+<button id="visning" type="button"></button>
 </div>
 <style>
-#list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-#list li{display:grid;grid-template-columns:46px auto minmax(0,1fr);gap:8px 10px;align-items:center;padding:12px 14px;border-radius:22px;background:var(--lys)}
-#list li.done{background:var(--vann)}
-#list h3{font-size:clamp(17px,2.3vw,20px);overflow-wrap:anywhere}
-.tick{align-self:start;width:46px;height:46px;padding:0;border:4px solid var(--blå);border-radius:50%;display:grid;place-items:center}
-.tick svg{width:22px;opacity:0}.done .tick{background:var(--blå)}.done .tick svg{opacity:1}.tick:disabled{cursor:default}
-.body{display:grid;gap:3px}.meta{color:var(--soft);font-size:15px}.txt,.mem{white-space:pre-wrap;overflow-wrap:anywhere;max-width:66ch;font-size:16px}.mem{font-weight:700}
-.who,.fjesrad{display:flex;flex-wrap:wrap;gap:6px}.who{margin-top:5px}
+#list{list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+/* Store kort: motivet fyller kortet, teksten ligger på grunnfargen til venstre */
+#list li{position:relative;display:grid;grid-template-columns:46px minmax(0,1fr);grid-template-rows:1fr auto;gap:12px;min-height:186px;padding:16px;border-radius:26px;background:var(--b);color:#fff}
+#list li:hover,#list li:focus-within{z-index:2}
+.bg{position:absolute;inset:0;border-radius:inherit;overflow:hidden}.bg svg{display:block;width:100%;height:100%}
+.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--b) 50%,transparent 94%)}
+#list h3{font-size:clamp(19px,2vw,22px);line-height:1.18;overflow-wrap:anywhere;text-wrap:balance}
+.tick{position:relative;align-self:start;width:46px;height:46px;padding:0;border:4px solid var(--blå);border-radius:50%;display:grid;place-items:center}
+.tick svg{width:22px;opacity:0}.done .tick{background:var(--blå);border-color:#fff}.done .tick svg{opacity:1}.tick:disabled{cursor:default}
+.body{position:relative;display:grid;gap:3px;align-content:start;padding-right:76px;text-shadow:0 0 9px var(--b),0 0 5px var(--b),0 0 2px var(--b)}@media(max-width:379px){li:not(.done)>.body{padding-right:8px}.bg::after{background:linear-gradient(90deg,var(--b) 62%,transparent)!important}}
+.meta{font-size:15px;font-weight:700;margin-right:24px}.txt,.mem{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;margin:4px 24px 0 0}.mem{font-weight:700;font-style:italic}
+.gjort{position:absolute;right:14px;top:14px;padding:4px 13px;border-radius:15px;background:#6fe0ff;color:var(--ink);font-size:14px;font-weight:800;display:none}.done .gjort{display:block}
+.who,.fjesrad{display:flex;flex-wrap:wrap;gap:6px}.who{text-shadow:none}
 .av{position:relative;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;background:none;cursor:default}
 .fjes{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;overflow:hidden;color:#fff;font-weight:700;font-size:16px;line-height:1;box-shadow:0 0 0 2px #fff}.fjes img{width:100%;height:100%;object-fit:cover}
 .av::after{content:attr(data-navn);position:absolute;z-index:4;left:-4px;bottom:calc(100% + 7px);width:max-content;max-width:min(230px,60vw);padding:5px 12px;border-radius:14px;background:var(--ink);color:#fff;font-size:14px;font-weight:700;line-height:1.3;text-align:left;overflow-wrap:anywhere;opacity:0;visibility:hidden;pointer-events:none}
 .av:hover::after,.av:focus-visible::after{opacity:1;visibility:visible}
 #her-boks{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin-top:8px;font-size:15px;font-weight:800}#her .fjes{box-shadow:0 0 0 2px #fff,0 0 0 4px #1f9d61}#her{gap:10px}
-.body{grid-column:3;grid-row:1}
-.emo{grid-column:2;align-self:start;width:46px;height:46px;padding:0;border-radius:16px;background:none;font-size:33px;line-height:1;display:grid;place-items:center}.emo:disabled{cursor:default;color:inherit}
-.emo.tom{border:2px dashed #9a9cc0;font-size:22px}.emo.tom span{filter:grayscale(1);opacity:.55}
+.emo{position:absolute;z-index:1;right:16px;bottom:12px;width:92px;height:92px;padding:0;border-radius:24px;background:none;font-size:80px;line-height:1;display:grid;place-items:center}.emo:disabled{cursor:default;color:inherit}
+@media(hover:hover){.emo:not(:disabled):hover{filter:none;transform:scale(1.06)}}
+.emo.kort{font-size:68px}.emo.kort span{transform:rotate(6deg);filter:drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff)}
+.emo.tom{right:18px;bottom:18px;width:64px;height:64px;border:3px dashed #fff;background:#ffffff2e;font-size:34px}.emo.tom span{filter:grayscale(1);opacity:.75}
 .emorad{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;padding:4px;margin:-4px}.emorad button,.emogrid button{flex:none;width:46px;height:46px;padding:0;border-radius:15px;background:var(--lys);font-size:26px;line-height:1}
 .emorad button.ord{width:auto;padding:0 15px;font-size:15px}.emorad button[aria-pressed=true],.emogrid button[aria-pressed=true]{background:var(--gul);box-shadow:inset 0 0 0 3px var(--ink)}
 #mangler{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 12px 10px 18px;border-radius:24px;background:var(--fane);font-weight:700;margin-bottom:14px}
 .emogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}.emogrid button{width:100%}
-.foot{grid-column:3;display:flex;gap:8px}.foot:not(:has(button:not([hidden]))){display:none}
-.join[aria-pressed=true]{background:var(--blå);color:#fff}
+.foot{position:relative;grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding-right:96px;min-height:44px}
+.join{color:var(--ink)}.join[aria-pressed=true]{background:var(--blå);color:#fff;box-shadow:0 0 0 2px #fff}
 .pen{width:44px;padding:0;display:grid;place-items:center}
-@media(min-width:640px){#list li{grid-template-columns:46px auto minmax(0,1fr) auto;padding:13px 16px;column-gap:14px}.foot{grid-column:4;grid-row:1}}
+/* Kompakt: én lav rad per ting */
+#list.kompakt{grid-template-columns:minmax(0,1fr);gap:8px}
+#list.kompakt>li{grid-template-columns:44px minmax(0,1fr) auto 46px;grid-template-rows:auto;align-items:center;gap:4px 12px;min-height:70px;padding:8px 14px 8px 12px;border-radius:20px}
+.kompakt .bg svg{position:absolute;right:0;top:50%;width:300px;height:143px;margin-top:-88px}
+.kompakt .bg::after{background:linear-gradient(90deg,var(--b) calc(100% - 300px),transparent calc(100% - 70px))}
+#list.kompakt h3{font-size:17px;text-wrap:wrap}.kompakt .tick{align-self:center;width:44px;height:44px}
+.kompakt .body{padding:0;gap:0}.kompakt .meta{font-size:14px}.kompakt :is(.txt,.mem,.gjort){display:none}
+.kompakt .foot{grid-column:3;grid-row:1;padding:0;flex-wrap:nowrap;gap:8px}.kompakt .av{width:30px;height:30px}.kompakt .who{flex-wrap:nowrap;gap:0}.kompakt .av+.av{margin-left:-8px}
+.kompakt .emo{position:relative;grid-column:4;grid-row:1;right:auto;bottom:auto;width:46px;height:46px;font-size:38px;border-radius:14px}.kompakt .emo.kort{font-size:31px}.kompakt .emo.kort span{filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)}.kompakt .emo.tom{font-size:22px;border-width:2px}
+.kompakt :is(.meta,.txt,.mem){margin:0}
+@media(max-width:639px),(min-width:900px) and (max-width:1099px),(max-height:500px){
+  #list.kompakt>li{grid-template-columns:44px minmax(0,1fr) auto 44px;gap:3px 9px;padding:9px 11px}
+  .kompakt .body{display:contents}.kompakt h3{position:relative;grid-column:2/4;text-shadow:0 0 9px var(--b),0 0 4px var(--b)}#list.kompakt h3{font-size:16px}
+  .kompakt .meta{position:relative;grid-column:2;grid-row:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kompakt .foot{grid-column:3;grid-row:2;gap:7px;min-height:36px}.kompakt :is(.tick,.emo){grid-row:1/3;align-self:center}
+  .kompakt :is(.join,.pen){position:relative;width:34px;height:34px;min-height:0;padding:0;font-size:0;display:grid;place-items:center}.kompakt .join::before{content:"+";font-size:22px;line-height:1}.kompakt .join[aria-pressed=true]::before{content:"✓";font-size:17px}
+  .kompakt :is(.join,.pen)::after{content:"";position:absolute;inset:-5px -3px}
+  .kompakt .who .av:nth-child(n+4){display:none}.kompakt .who[data-mer]::after{content:attr(data-mer);align-self:center;margin-left:4px;font-size:14px;font-weight:800;text-shadow:0 0 5px var(--b)}
+}
+@media(max-width:379px){.kompakt .meta{display:none}#list.kompakt .foot{grid-column:2/4}}
+#visning{flex:none;width:50px;min-height:46px;padding:0;display:grid;place-items:center;background:var(--fane)}
 #empty{padding:22px 4px;max-width:52ch}#empty h2{font-size:28px;margin-bottom:8px}#ideas{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}#ideas button{background:var(--fane)}
 </style>
 <style>
@@ -165,8 +192,8 @@ main{position:relative;background:#fff;margin-inline:calc(var(--kant)*-1);paddin
 <style>
 #velkommen{display:grid;gap:18px;padding:clamp(4px,1vw,12px)}#velkommen>p{max-width:56ch;font-size:clamp(17px,1.6vw,19px)}
 #start{justify-self:start;min-height:56px;border-radius:28px;padding-inline:28px;font-size:18px}#velkommen .liten{font-size:15px;color:var(--soft);margin-top:-8px}
-#eks{list-style:none;margin:0;padding:0;display:grid;gap:10px}#eks li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:0 12px;align-items:center;padding:12px 16px;border-radius:22px;background:var(--lys)}
-#eks li:last-child{background:var(--vann)}#eks i{grid-row:1/3;width:34px;height:34px;border:4px solid var(--blå);border-radius:50%;display:grid;place-items:center}#eks li:last-child i{background:var(--blå)}#eks b{font-weight:800;font-size:18px}#eks span{color:var(--soft);font-size:15px}
+#eks{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+#eks li{position:relative;min-height:138px;padding:16px;border-radius:24px;background:var(--b);color:#fff;display:grid;align-content:start}#eks :is(b,p){position:relative}#eks b{font-weight:800;font-size:19px;line-height:1.2;padding-right:30px}#eks p{font-size:15px;font-weight:700;margin-top:4px;padding-right:70px}#eks i{position:absolute;right:16px;bottom:10px;font:56px/1 Nunito,sans-serif}
 </style>
 <section id="velkommen" hidden>
 <h2 class="tittel">Lag en bucket list med vennene dine</h2>
@@ -174,7 +201,7 @@ main{position:relative;background:#fff;margin-inline:calc(var(--kant)*-1);paddin
 <button class="go" id="start">Lag din første bøtte</button>
 <p class="liten">Det er gratis. Du logger inn med Google-kontoen din, og bøtta er privat til du deler den.</p>
 <h3>Slik kan den se ut</h3>
-<ul id="eks"><li><i></i><b>🏕️ Sove i hengekøye</b><span>Til sommeren · 3 er med</span></li><li><i></i><b>🍜 Lage ramen fra bunnen</b><span>Når som helst · 2 er med</span></li><li><i><svg width="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-label="Gjort"><path d="M5 13l5 5L20 7"/></svg></i><b>🥶 Bade i sjøen i januar</b><span>«Aldri igjen. Jo, neste år.»</span></li></ul>
+<ul id="eks"><li data-e="🏕️"><b>Sove i hengekøye</b><p>Til sommeren</p></li><li data-e="🍜"><b>Lage ramen fra bunnen</b><p>Når som helst</p></li><li data-e="🥶"><b>Bade i sjøen i januar</b><p>Gjort!</p></li></ul>
 </section>
 <section id="hjem" hidden>
 <h2 class="tittel">Mine bøtter</h2>
@@ -230,6 +257,7 @@ dialog::backdrop{background:#16194aa6}dialog h2{font-size:28px;color:var(--blå)
 <script src="firebase.js"></script>
 <script src="config.js"></script>
 <script src="emoji.js"></script>
+<script src="tema.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
