@@ -108,7 +108,7 @@ main{position:relative;background:#fff;margin-inline:calc(var(--kant)*-1);paddin
 @media(min-width:1300px){#tabs{flex:0 1 auto}#tabs button{flex:none;padding-inline:18px}}
 </style>
 <main>
-<div id="topp" hidden><a href="#" id="tilbake">Mine bøtter</a><h2 id="navn"></h2><p id="eier"></p><button id="share" hidden>Del</button></div>
+<div id="topp" hidden><a href="#" id="tilbake">Mine bøtter</a><h2 id="navn"></h2><p id="eier"></p><button id="share" hidden>Del</button><div id="her-boks" hidden><span>Her nå</span><div id="her" class="fjesrad" role="group" aria-label="Her nå"></div></div></div>
 <p id="note" role="status" hidden></p>
 <form id="add" hidden>
 <label>Hva har dere lyst til å gjøre?<input id="new-title" maxlength="140" required autocomplete="off" placeholder="F.eks. sove i hengekøye"></label>
@@ -127,7 +127,13 @@ main{position:relative;background:#fff;margin-inline:calc(var(--kant)*-1);paddin
 #list h3{font-size:clamp(17px,2.3vw,20px);overflow-wrap:anywhere}
 .tick{align-self:start;width:46px;height:46px;padding:0;border:4px solid var(--blå);border-radius:50%;display:grid;place-items:center}
 .tick svg{width:22px;opacity:0}.done .tick{background:var(--blå)}.done .tick svg{opacity:1}.tick:disabled{cursor:default}
-.body{display:grid;gap:3px}.meta,.who{color:var(--soft);font-size:15px}.txt,.mem{white-space:pre-wrap;overflow-wrap:anywhere;max-width:66ch;font-size:16px}.mem{font-weight:700}
+.body{display:grid;gap:3px}.meta{color:var(--soft);font-size:15px}.txt,.mem{white-space:pre-wrap;overflow-wrap:anywhere;max-width:66ch;font-size:16px}.mem{font-weight:700}
+.who,.fjesrad{display:flex;flex-wrap:wrap;gap:6px}.who{margin-top:5px}
+.av{position:relative;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;background:none;cursor:default}
+.fjes{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;overflow:hidden;color:#fff;font-weight:700;font-size:16px;line-height:1;box-shadow:0 0 0 2px #fff}.fjes img{width:100%;height:100%;object-fit:cover}
+.av::after{content:attr(data-navn);position:absolute;z-index:4;left:-4px;bottom:calc(100% + 7px);width:max-content;max-width:min(230px,60vw);padding:5px 12px;border-radius:14px;background:var(--ink);color:#fff;font-size:14px;font-weight:700;line-height:1.3;text-align:left;overflow-wrap:anywhere;opacity:0;visibility:hidden;pointer-events:none}
+.av:hover::after,.av:focus-visible::after{opacity:1;visibility:visible}
+#her-boks{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin-top:8px;font-size:15px;font-weight:800}#her .fjes{box-shadow:0 0 0 2px #fff,0 0 0 4px #1f9d61}#her{gap:10px}
 .foot{grid-column:2;display:flex;gap:8px}.foot:not(:has(button:not([hidden]))){display:none}
 .join[aria-pressed=true]{background:var(--blå);color:#fff}
 .pen{width:44px;padding:0;display:grid;place-items:center}

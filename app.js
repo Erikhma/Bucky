@@ -25,10 +25,28 @@ function save(id,fn,lid=LID){
   chain[id]=p.catch(()=>{});
   return p.then(()=>true,e=>{toast(e?.code==='permission-denied'?'Ble ikke lagret. Du har kanskje ikke redigeringstilgang.':'Ble ikke lagret. Prøv igjen.');return false});
 }
+// ---- Ansikter: Google-bilde eller forbokstav, med navn ved mouseover ----
+const FARGER=['#5c4db1','#b0305c','#1f6f54','#9a4a12','#2438e6','#7a2f8f'];
+const farge=id=>FARGER[[...String(id)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)%FARGER.length];
+// Bilder i delte data hentes bare fra Google
+const trygtBilde=u=>typeof u==='string'&&/^https:\/\/[\w-]+\.googleusercontent\.com\//.test(u)?u:'';
+function ansikt(el,navn,bilde){
+  el.textContent=([...(navn||'?').trim()][0]||'?').toUpperCase();bilde=trygtBilde(bilde);if(!bilde)return;
+  const m=new Image();m.alt='';m.referrerPolicy='no-referrer';m.onload=()=>el.replaceChildren(m);
+  // Google gir 96 piksler som standard. Be om 256, og bruk originalen hvis det ikke går
+  m.onerror=()=>{m.onerror=null;m.src=bilde};m.src=bilde.replace(/=s\d+(-c)?$/,'=s256-c').replace(/\/s\d+(-c)?\//,'/s256-c/');
+}
+// liste: [{id,navn,bilde}]. Tegnes bare på nytt når noe er endret, så navnet ikke blinker bort
+function ansikter(boks,l){
+  const k=JSON.stringify(l);if(boks.dataset.k===k)return;boks.dataset.k=k;boks.hidden=!l.length;
+  boks.replaceChildren(...l.map(p=>{const b=document.createElement('button'),r=document.createElement('span');b.type='button';b.className='av';b.dataset.navn=p.navn;b.setAttribute('aria-label',p.navn);r.className='fjes';r.style.background=farge(p.id);ansikt(r,p.navn,p.bilde);b.append(r);return b}));
+}
+let profiler={};
+const person=(id,reserve)=>({id,navn:str(profiler[id]?.name)||reserve||'En venn',bilde:trygtBilde(profiler[id]?.photo)});
 function hopp(){const k=$('kropp');k.classList.remove('hopp');k.getBoundingClientRect();k.classList.add('hopp')}
 function mk(id){
   const li=document.createElement('li');
-  li.innerHTML=`<button class="tick" data-a="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5L20 7"/></svg></button><div class="body"><h3></h3><p class="meta"></p><p class="txt"></p><p class="mem"></p><p class="who"></p></div><div class="foot"><button class="join" data-a="join"></button><button class="pen" data-a="edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16194a" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19Z"/></svg></button></div>`;
+  li.innerHTML=`<button class="tick" data-a="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5L20 7"/></svg></button><div class="body"><h3></h3><p class="meta"></p><p class="txt"></p><p class="mem"></p><div class="who" role="group" aria-label="Hvem er med"></div></div><div class="foot"><button class="join" data-a="join"></button><button class="pen" data-a="edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16194a" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19Z"/></svg></button></div>`;
   li.dataset.id=id;return li;
 }
 function fill(li,d){
@@ -37,7 +55,7 @@ function fill(li,d){
   li.className=done?'done':'';set('h3',title);
   set('.meta',[str(d.cat),str(d.place),done?'Gjort '+fmt(d.done):fmt(d.when)].filter(Boolean).join(' · '));
   set('.txt',str(d.note));set('.mem',str(d.mem));
-  set('.who',j.length?j.map(i=>d.joined[i]).join(', ')+' er med':'');
+  ansikter(s('.who'),j.map(i=>person(i,d.joined[i])));
   const t=s('.tick');t.disabled=!canEdit;t.setAttribute('aria-pressed',done);t.setAttribute('aria-label',(done?'Gjort: ':'Marker som gjort: ')+title);
   const e=s('[data-a=edit]');e.hidden=!canEdit;e.setAttribute('aria-label','Rediger '+title);
   const b=s('.join');b.hidden=!canEdit||!me;b.setAttribute('aria-pressed',j.includes(me));b.textContent=j.includes(me)?'Du er med':'Jeg er med';
@@ -53,7 +71,7 @@ function draw(){
   const q=$('q').value.trim().toLowerCase(),so=$('sort').value;
   const at=x=>+x.d.at||0;
   const vis=items.filter(({d})=>(filter==='alle'||(filter==='gjort')===!!d.done)&&(!q||[d.title,d.cat,d.place,d.note,d.mem].map(str).join(' ').toLowerCase().includes(q)))
-   .sort((a,b)=>(so==='folk'?joined(b.d).length-joined(a.d).length:so==='dato'?(str(a.d.done||a.d.when)||'9').localeCompare(str(b.d.done||b.d.when)||'9'):0)||at(b)-at(a));
+   .sort((a,b)=>(filter==='alle'?!!a.d.done-!!b.d.done:0)||(so==='folk'?joined(b.d).length-joined(a.d).length:so==='dato'?(str(a.d.done||a.d.when)||'9').localeCompare(str(b.d.done||b.d.when)||'9'):0)||at(b)-at(a));
   const ids=new Set(vis.map(x=>x.id));
   for(const [id,li] of rows)if(!ids.has(id)){li.remove();rows.delete(id)}
   vis.forEach((x,i)=>{let li=rows.get(x.id);if(!li)rows.set(x.id,li=mk(x.id));fill(li,x.d);if($('list').children[i]!==li)$('list').insertBefore(li,$('list').children[i]||null)});
@@ -109,13 +127,7 @@ function spør(tittel,tekst,ja){
 async function kopier(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch{await spør('Kopier selv',t,'Ferdig')}}
 
 // ---- Konto ----
-function rund(el){
-  const b=(user.displayName||mail()||'?').trim()[0].toUpperCase();el.textContent=b;
-  if(user.photoURL&&/^https:\/\//.test(user.photoURL)){const m=new Image();m.alt='';m.referrerPolicy='no-referrer';m.onload=()=>el.replaceChildren(m);
-    // Google gir 96 piksler som standard. Be om 256, og bruk originalen hvis det ikke går
-    const stor=user.photoURL.replace(/=s\d+(-c)?$/,'=s256-c').replace(/\/s\d+(-c)?\//,'/s256-c/');
-    m.onerror=()=>{m.onerror=null;m.src=user.photoURL};m.src=stor}
-}
+const rund=el=>ansikt(el,user.displayName||mail(),user.photoURL);
 function meny(vis){$('meny').hidden=!vis;$('konto').setAttribute('aria-expanded',vis)}
 function konto(){
   meny(false);$('login').hidden=!!user;$('kontoboks').hidden=!user;if(!user)return;
@@ -131,13 +143,13 @@ const loggInn=async()=>{meny(false);try{const p=new FB.GoogleAuthProvider();p.se
 $('login').onclick=$('bytt').onclick=loggInn;
 $('start').onclick=()=>{location.hash='';loggInn()};
 // Etter utlogging: til forsiden, ikke til en bøtte som ser låst ut
-$('logout').onclick=()=>{meny(false);location.hash='';FB.signOut(auth)};
+$('logout').onclick=async()=>{meny(false);await Promise.race([gåUt?.(),new Promise(ok=>setTimeout(ok,800))]);location.hash='';FB.signOut(auth)};
 
 // ---- Visning: Mine bøtter eller én bøtte ----
 let runde=0,stopp=[],stoppFolk=null,rolle=null;
 const vann=y=>$('water').style.transform=`translateY(${y}px)`;
 function tøm(){
-  for(const f of stopp)f();stopp=[];stoppFolk?.();stoppFolk=null;loaded=false;canEdit=isOwner=false;rolle=null;liste=null;items=[];
+  for(const f of stopp)f();stopp=[];profiler={};$('her-boks').hidden=true;stoppFolk?.();stoppFolk=null;loaded=false;canEdit=isOwner=false;rolle=null;liste=null;items=[];
   for(const li of rows.values())li.remove();rows.clear();
   for(const i of ['add','fab','tools','empty','topp','hjem','velkommen','share'])$(i).hidden=true;
   document.body.classList.remove('legger');for(const i of ['dlg','share-dlg','spor'])if($(i).open)$(i).close();note('');
@@ -168,6 +180,24 @@ function hjem(my){
       delte=r.filter(Boolean);tegn()},feil));
   flytt().catch(()=>{});
 }
+// ---- Hvem er her nå ----
+// Hver innlogget bruker melder seg én gang i minuttet mens siden er synlig
+const PULS=60000,BORTE=130000;
+let gåUt=null;
+function tegnHer(){
+  const nå=Date.now(),l=Object.entries(profiler).filter(([id,p])=>id!==me&&nå-(+p.at||0)<BORTE).map(([id])=>person(id)).sort((a,b)=>a.navn.localeCompare(b.navn,'nb'));
+  ansikter($('her'),l);$('her-boks').hidden=!l.length;
+}
+function vær(id,my){
+  const ref=D('lists',id,'profiles',me),uid=me;let inne=false;
+  const inn=()=>{if(my!==runde||document.hidden)return;inne=true;FB.setDoc(ref,{name:(user.displayName||myName()).slice(0,80),photo:trygtBilde(user.photoURL).slice(0,500),at:Date.now()}).catch(()=>{})};
+  // Er du med på noe, blir navn og bilde stående. Ellers fjernes du helt.
+  const ut=()=>{if(!inne)return Promise.resolve();inne=false;return (items.some(x=>joined(x.d).includes(uid))?FB.updateDoc(ref,{at:0}):FB.deleteDoc(ref)).catch(()=>{})};
+  const synlig=()=>document.hidden?ut():inn(),puls=setInterval(inn,PULS),sjekk=setInterval(tegnHer,20000);
+  document.addEventListener('visibilitychange',synlig);addEventListener('pagehide',ut);gåUt=ut;inn();
+  stopp.push(FB.onSnapshot(C('lists',id,'profiles'),s=>{if(my!==runde)return;profiler=Object.fromEntries(s.docs.map(x=>[x.id,x.data()]));tegnHer();draw()},()=>{}),
+    ()=>{clearInterval(puls);clearInterval(sjekk);document.removeEventListener('visibilitychange',synlig);removeEventListener('pagehide',ut);ut();gåUt=null});
+}
 function lukket(){hide('Denne bøtta er privat','Du kan lage din egen!','Er du invitert? Logg inn med Google-kontoen du ble invitert med.');$('velkommen').hidden=false}
 function åpne(id,my){
   $('count').textContent='Henter bøtta …';$('sub').textContent='';vann(44);
@@ -185,6 +215,7 @@ function åpne(id,my){
     if($('share-dlg').open)delInfo();
     if(!itemsPå){itemsPå=true;stopp.push(FB.onSnapshot(C('lists',id,'items'),s=>{if(my!==runde)return;loaded=true;items=s.docs.map(x=>({id:x.id,d:x.data()}));draw()},nektet));
       // Husk bøtta under «Delt med meg»
+      if(user)vær(id,my);
       if(user&&!isOwner)FB.setDoc(D('invites',mail(),'lists',id),{at:Date.now()}).catch(()=>{})}
     draw();
   };
@@ -199,7 +230,7 @@ $('ny').onsubmit=async e=>{e.preventDefault();const name=$('ny-navn').value.trim
   try{await FB.setDoc(D('lists',id),{name,owner:me,ownerName:myName(),link:'none',at:Date.now()});$('ny-navn').value='';location.hash='#/b/'+id}catch{toast('Bøtta ble ikke laget. Prøv igjen.')}};
 
 // ---- Deling (bare eieren) ----
-const INFO={none:'Bare du og de du inviterer, kan åpne bøtta.',view:'Alle som får lenken, kan se bøtta og fornavnene til dem som er med. De trenger ikke logge inn.',edit:'Alle som får lenken og logger inn med Google, kan endre og slette ting i bøtta.'};
+const INFO={none:'Bare du og de du inviterer, kan åpne bøtta.',view:'Alle som får lenken, kan se bøtta og fornavnene til dem som er med. De trenger ikke logge inn. Innloggede ser også Google-bilde, fullt navn og hvem som er inne.',edit:'Alle som får lenken og logger inn med Google, kan endre og slette ting i bøtta, og ser hvem som er med og inne.'};
 function delInfo(){$('link').value=liste.link;$('link-info').textContent=INFO[liste.link]||''}
 let folkNå=[];
 function folk(l){
@@ -208,7 +239,7 @@ function folk(l){
     s.textContent=m;v.setAttribute('aria-label','Tilgang for '+m);
     for(const [k,t] of [...Object.entries(ROLLE),...(d.uid?[['eier','Gjør til eier']]:[]),['bort','Fjern tilgang']])v.add(new Option(t,k));v.value=d.role;
     v.onchange=async()=>{const n=v.value;try{
-      if(n==='bort')await fjern(id,m);
+      if(n==='bort'){await fjern(id,m);if(d.uid)FB.deleteDoc(D('lists',id,'profiles',d.uid)).catch(()=>{})}
       else if(n==='eier'){if(await spør('Gi bort bøtta?',m+' blir eier og bestemmer hvem som har tilgang. Du kan fortsatt redigere.','Gjør til eier'))await giBort(id,m,d);else v.value=d.role}
       else await FB.updateDoc(D('lists',id,'people',m),{role:n})}catch{v.value=d.role;fail()}};
     b.className='kop';b.textContent='Kopier invitasjon';b.onclick=()=>kopier(`Hei! Jeg har delt bøtta «${liste.name}» med deg i Bucky. Logg inn med ${m} her: ${url(id)}`,'Invitasjonen er kopiert. Lim den inn i en melding.');
@@ -240,9 +271,12 @@ $('slett').onclick=async()=>{const id=LID,navn=liste.name;
   try{
     const [i,p]=await Promise.all([FB.getDocs(C('lists',id,'items')),FB.getDocs(C('lists',id,'people'))]);
     // Selve bøtta slettes sist, fordi reglene slår opp eieren der
+    for(const f of stopp)f();stopp=[];
+    const pr=await FB.getDocs(C('lists',id,'profiles')).catch(()=>({docs:[]}));
+    for(const x of pr.docs)await FB.deleteDoc(D('lists',id,'profiles',x.id)).catch(()=>{});
     for(const x of p.docs)await fjern(id,x.id);
     await Promise.all(i.docs.map(x=>FB.deleteDoc(D('lists',id,'items',x.id))));
-    runde++;for(const f of stopp)f();stopp=[];
+    runde++;
     await FB.deleteDoc(D('lists',id));location.hash='';vis();toast('Bøtta er slettet.');
   }catch{toast('Fikk ikke slettet alt. Prøv igjen.');vis()}};
 
