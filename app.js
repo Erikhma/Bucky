@@ -111,7 +111,10 @@ async function kopier(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)
 // ---- Konto ----
 function rund(el){
   const b=(user.displayName||mail()||'?').trim()[0].toUpperCase();el.textContent=b;
-  if(user.photoURL&&/^https:\/\//.test(user.photoURL)){const m=new Image();m.alt='';m.referrerPolicy='no-referrer';m.onload=()=>el.replaceChildren(m);m.src=user.photoURL}
+  if(user.photoURL&&/^https:\/\//.test(user.photoURL)){const m=new Image();m.alt='';m.referrerPolicy='no-referrer';m.onload=()=>el.replaceChildren(m);
+    // Google gir 96 piksler som standard. Be om 256, og bruk originalen hvis det ikke går
+    const stor=user.photoURL.replace(/=s\d+(-c)?$/,'=s256-c').replace(/\/s\d+(-c)?\//,'/s256-c/');
+    m.onerror=()=>{m.onerror=null;m.src=user.photoURL};m.src=stor}
 }
 function meny(vis){$('meny').hidden=!vis;$('konto').setAttribute('aria-expanded',vis)}
 function konto(){
