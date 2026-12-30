@@ -36,19 +36,24 @@ label{display:block;font-weight:800;font-size:15px}label>*{margin-top:5px;font-w
 #side{max-width:1320px;margin:auto;padding:max(16px,env(safe-area-inset-top,0px)) var(--kant) 0;display:grid;grid-template-columns:minmax(0,1fr);gap:0}
 #bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 h1{margin-right:auto;font-size:clamp(40px,7vw,60px);line-height:1;color:var(--blå)}
-#whoami{order:9;flex:1 0 100%;font-size:14px;overflow-wrap:anywhere}#whoami:empty{display:none}
+h1 a{color:inherit;text-decoration:none}
+#kontoboks{position:relative}
+#konto,.rund{display:grid;place-items:center;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;overflow:hidden;background:#5c4db1;color:#fff;font-weight:700;font-size:21px;line-height:1}
+#konto{box-shadow:0 0 0 3px #fff}#konto img,.rund img{width:100%;height:100%;object-fit:cover}
+#meny{position:absolute;z-index:5;right:0;top:56px;width:min(290px,calc(100vw - 28px));padding:20px;border-radius:26px;background:#fff;box-shadow:0 0 0 3px var(--ink);display:grid;gap:8px;justify-items:center;text-align:center;overflow-wrap:anywhere}
+#meny .rund{width:64px;height:64px;font-size:30px}#m-navn{font-weight:800;font-size:18px}#m-mail{color:var(--soft);font-size:15px;margin-bottom:6px}#meny button{width:100%;background:var(--fane)}
 #figur{display:flex;align-items:flex-end;gap:6px;margin-top:4px}
 #figur svg{flex:none;display:block;width:clamp(128px,40vw,190px);height:auto;margin-bottom:-6px}
 #boble{position:relative;flex:1;align-self:center;background:var(--ink);color:#fff;border-radius:24px 24px 24px 5px;padding:14px 18px}
 #boble .big{font-size:clamp(20px,5.4vw,30px)}#sub{margin-top:5px;font-weight:700}
 #water{transition:transform .9s cubic-bezier(.3,1.3,.5,1)}
 #kropp.hopp{animation:hopp .7s ease-out}@keyframes hopp{30%{transform:translateY(-22px)}60%{transform:translateY(0)}78%{transform:translateY(-8px)}}
-main{position:relative;background:#fff;margin-inline:calc(var(--kant)*-1);padding:18px var(--kant) calc(112px + env(safe-area-inset-bottom,0px));border-radius:30px 30px 0 0;min-height:52dvh}
+main{position:relative;background:#fff;margin-inline:calc(var(--kant)*-1);padding:18px var(--kant) calc(112px + env(safe-area-inset-bottom,0px));border-radius:30px 30px 0 0;min-height:calc(100dvh - 210px)}
 /* iPad stående, åpen iPhone Duo stående */
 @media(min-width:640px){
   body{font-size:17px}
   #side{gap:14px;padding-bottom:32px}
-  #figur{gap:14px}#figur svg{width:clamp(190px,30vw,260px)}#boble{flex:0 1 420px;padding:20px 26px}#whoami{order:0;flex:0 1 auto;text-align:right}
+  #figur{gap:14px}#figur svg{width:clamp(190px,30vw,260px)}#boble{flex:0 1 420px;padding:20px 26px}
   main{margin-inline:0;border-radius:34px;padding:26px;min-height:0}
 }
 /* PC, iPad liggende, åpen iPhone Duo liggende */
@@ -70,7 +75,9 @@ main{position:relative;background:#fff;margin-inline:calc(var(--kant)*-1);paddin
 @media(max-width:379px){#bar button{padding-inline:13px;font-size:15px}h1{font-size:36px}#tabs button{font-size:15px}}
 </style>
 <div id="side">
-<header id="bar"><h1>Bucky</h1><span id="whoami"></span><button id="share" hidden>Tilgang</button><button id="login" hidden>Logg inn med Google</button><button id="logout" hidden>Logg ut</button></header>
+<header id="bar"><h1><a href="#">Bucky</a></h1><button id="login" hidden>Logg inn med Google</button>
+<div id="kontoboks" hidden><button id="konto" aria-haspopup="true" aria-expanded="false" aria-controls="meny"></button>
+<div id="meny" hidden><span class="rund" id="m-rund" aria-hidden="true"></span><p id="m-navn"></p><p id="m-mail"></p><button id="bytt">Bytt konto</button><button id="logout">Logg ut</button></div></div></header>
 <section id="figur" aria-label="Status">
 <svg viewBox="0 0 300 320" aria-hidden="true"><defs><clipPath id="rand"><ellipse cx="150" cy="87" rx="100" ry="19"/></clipPath></defs>
 <ellipse cx="150" cy="306" rx="104" ry="10" fill="#f29bb8"/>
@@ -100,6 +107,7 @@ main{position:relative;background:#fff;margin-inline:calc(var(--kant)*-1);paddin
 @media(min-width:1300px){#tabs{flex:0 1 auto}#tabs button{flex:none;padding-inline:18px}}
 </style>
 <main>
+<div id="topp" hidden><a href="#" id="tilbake">Mine bøtter</a><h2 id="navn"></h2><p id="eier"></p><button id="share" hidden>Del</button></div>
 <p id="note" role="status" hidden></p>
 <form id="add" hidden>
 <label>Hva har dere lyst til å gjøre?<input id="new-title" maxlength="140" required autocomplete="off" placeholder="F.eks. sove i hengekøye"></label>
@@ -125,8 +133,25 @@ main{position:relative;background:#fff;margin-inline:calc(var(--kant)*-1);paddin
 @media(min-width:640px){#list li{grid-template-columns:46px minmax(0,1fr) auto;padding:13px 16px}.foot{grid-column:3}}
 #empty{padding:22px 4px;max-width:52ch}#empty h2{font-size:28px;margin-bottom:8px}#ideas{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}#ideas button{background:var(--fane)}
 </style>
+<style>
+#topp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;margin-bottom:16px}
+#topp h2,.tittel{font-family:'Titan One',Nunito,sans-serif;font-weight:400;font-size:clamp(25px,4vw,34px);line-height:1.12;margin:0;overflow-wrap:anywhere;color:var(--blå)}
+#tilbake{grid-column:1/-1;justify-self:start;display:flex;align-items:center;min-height:44px;font-weight:800;color:var(--ink)}#tilbake::before{content:"";width:9px;height:9px;margin:0 8px 0 3px;border:solid;border-width:0 0 3px 3px;transform:rotate(45deg)}
+#eier{color:var(--soft);font-size:15px}#share{grid-column:2;grid-row:2/4;background:var(--blå);color:#fff;padding-inline:24px}
+#hjem{display:grid;gap:14px}#ny{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+#hjem h3{font-size:19px;margin-top:8px}.botter{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));gap:12px}
+.botter li{position:relative;border-radius:24px;background:var(--lys);padding:18px;display:grid;gap:4px;align-content:start}.botter .delt{background:var(--vann)}
+.botter a{font-weight:800;font-size:20px;line-height:1.2;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}.botter a::after{content:"";position:absolute;inset:0;border-radius:24px}.botter a:focus-visible{outline:0}.botter a:focus-visible::after{outline:3px solid var(--blå);outline-offset:3px}
+.botter p{color:var(--soft);font-size:15px}.botter button{position:relative;justify-self:start;margin-top:8px}
+</style>
 <ul id="list"></ul>
 <div id="empty" hidden><h2 id="e-h"></h2><p id="e-p"></p><div id="ideas"></div></div>
+<section id="hjem" hidden>
+<h2 class="tittel">Mine bøtter</h2>
+<form id="ny"><label>Lag en ny bøtte<input id="ny-navn" maxlength="80" required autocomplete="off" placeholder="F.eks. Sommeren 2027"></label><button class="go">Lag bøtte</button></form>
+<ul class="botter" id="mine"></ul><p id="ingen" hidden>Du har ingen bøtter ennå. Lag den første over.</p>
+<div id="delt-boks" hidden><h3>Delt med meg</h3><ul class="botter" id="delte" style="margin-top:12px"></ul></div>
+</section>
 </main>
 </div>
 <button id="fab" hidden>Legg noe i bøtta</button>
@@ -139,7 +164,7 @@ dialog::backdrop{background:#16194aa6}dialog h2{font-size:28px;color:var(--blå)
 .acts{display:flex;flex-wrap:wrap;gap:10px}#del{color:var(--red);margin-right:auto}
 #acc h3{font-size:19px}#invite{display:flex;flex-wrap:wrap;gap:10px;align-items:end}#invite label{flex:1 1 220px}
 #people{list-style:none;margin:0;padding:0}#people li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:2px solid var(--fane);overflow-wrap:anywhere}
-.sw{display:flex;gap:12px;align-items:center;font-size:16px}.sw input{width:26px;min-height:26px;height:26px;flex:none;margin:0;accent-color:var(--blå)}.sw span{margin:0;font-weight:700}
+#people li>span{flex:1 1 150px}#people li{flex-wrap:wrap}#people select{flex:0 1 170px;width:auto;min-height:44px;border-width:2px}#people .kop{min-height:44px}#link-info{font-size:15px;color:var(--soft);margin-top:-6px}#omdop{display:flex;gap:10px;align-items:end}#omdop label{flex:1}#slett{color:var(--red);margin-right:auto}#invite label+label{flex:0 1 170px}#spor h2{margin-bottom:10px}#spor .acts{margin-top:20px;justify-content:flex-end}
 #toast{position:fixed;z-index:3;inset:auto 16px calc(84px + env(safe-area-inset-bottom,0px));margin:auto;width:fit-content;max-width:calc(100% - 32px);display:flex;gap:14px;align-items:center;padding:10px 20px;border-radius:26px;background:var(--ink);color:#fff;font-weight:700}
 #undo{background:#fff;color:var(--ink)}@media(min-width:640px){#toast{bottom:20px}}
 </style>
@@ -153,13 +178,16 @@ dialog::backdrop{background:#16194aa6}dialog h2{font-size:28px;color:var(--blå)
 <div class="acts"><button type="button" id="del">Slett</button><button type="button" id="cancel">Avbryt</button><button class="go">Lagre</button></div>
 </form></dialog>
 <dialog id="share-dlg" aria-labelledby="s-h"><div id="acc">
-<h2 id="s-h">Hvem har tilgang?</h2>
-<label class="sw"><input type="checkbox" id="open"><span>Alle med lenken kan se listen</span></label>
-<h3>Venner som kan redigere</h3>
-<form id="invite"><label>Google-adressen deres<input id="mail" type="email" required autocomplete="off" placeholder="navn@gmail.com"></label><button class="go">Legg til</button></form>
+<h2 id="s-h">Del bøtta</h2>
+<form id="invite"><label>Inviter med Google-adresse<input id="mail" type="email" required autocomplete="off" placeholder="navn@gmail.com"></label><label>Tilgang<select id="rolle"><option value="edit">Kan redigere</option><option value="view">Kan se</option></select></label><button class="go">Inviter</button></form>
 <ul id="people"></ul>
-<div class="acts"><button id="share-close">Ferdig</button></div>
+<label>Lenken til bøtta<select id="link"><option value="none">Bare inviterte kan åpne</option><option value="view">Alle med lenken kan se</option><option value="edit">Alle med lenken kan redigere</option></select></label>
+<p id="link-info"></p>
+<button id="kopier">Kopier lenke</button>
+<form id="omdop"><label>Navn på bøtta<input id="nytt-navn" maxlength="80" required autocomplete="off"></label><button>Lagre navn</button></form>
+<div class="acts"><button id="slett">Slett bøtta</button><button class="go" id="share-close">Ferdig</button></div>
 </div></dialog>
+<dialog id="spor" aria-labelledby="sp-t"><h2 id="sp-t"></h2><p id="sp-p"></p><div class="acts"><button id="sp-nei">Avbryt</button><button class="go" id="sp-ja"></button></div></dialog>
 <div id="toast" role="status" hidden><span id="t-m"></span><button id="undo">Angre</button></div>
 
 <script src="firebase.js"></script>
