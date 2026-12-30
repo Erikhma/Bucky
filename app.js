@@ -3,14 +3,14 @@ const TEST=location.hostname.includes('--');
 const ROT='miljo/'+(TEST?'test':'prod');              // nye bøtter
 const gammel=navn=>TEST?'test/data/'+navn:navn;      // den gamle, felles listen
 if(TEST){
-  const m=document.createElement('p');m.id='testmerke';m.textContent='Testversjon med egne bøtter. Ingenting her påvirker den ekte siden.';
+  const m=document.createElement('p');m.id='testmerke';m.textContent=T('Testversjon med egne bøtter. Ingenting her påvirker den ekte siden.');
   m.style.cssText='margin:0;padding:8px 20px;text-align:center;font-weight:700;background:#16194a;color:#fff;font-size:14px';
   document.body.prepend(m);
 }
 {
 const $=i=>document.getElementById(i), CATS=['Reise','Natur','Mat','Kultur','Aktivitet','Annet'];
-const IDEAS=['Se nordlyset fra en hytte','Bade i sjøen i januar','Spise oss gjennom en ny by'];
-$('new-cat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+const IDEAS=[T('Se nordlyset fra en hytte'),T('Bade i sjøen i januar'),T('Spise oss gjennom en ny by')];
+$('new-cat').innerHTML=CATS.map(c=>`<option value="${c}">${T(c)}</option>`).join('');
 const rows=new Map(), chain={};
 let db,auth,user=null,me=null,isOwner=false,canEdit=false,LID=null,liste=null,items=[],loaded=false,filter='alle',editing=null,undoFn=null,tt;
 const pad=n=>String(n).padStart(2,'0'), today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
@@ -23,7 +23,7 @@ function toast(m,fn){$('t-m').textContent=m;undoFn=fn||null;$('undo').hidden=!fn
 function save(id,fn,lid=LID){
   const p=(chain[id]||Promise.resolve()).then(()=>fn(FB.doc(db,ROT,'lists',lid,'items',id)));
   chain[id]=p.catch(()=>{});
-  return p.then(()=>true,e=>{toast(e?.code==='permission-denied'?'Ble ikke lagret. Du har kanskje ikke redigeringstilgang.':'Ble ikke lagret. Prøv igjen.');return false});
+  return p.then(()=>true,e=>{toast(e?.code==='permission-denied'?T('Ble ikke lagret. Du har kanskje ikke redigeringstilgang.'):T('Ble ikke lagret. Prøv igjen.'));return false});
 }
 // ---- Ansikter: Google-bilde eller forbokstav, med navn ved mouseover ----
 const FARGER=['#5c4db1','#b0305c','#1f6f54','#9a4a12','#2438e6','#7a2f8f'];
@@ -42,7 +42,7 @@ function ansikter(boks,l){
   boks.replaceChildren(...l.map(p=>{const b=document.createElement('button'),r=document.createElement('span');b.type='button';b.className='av';b.dataset.navn=p.navn;b.setAttribute('aria-label',p.navn);r.className='fjes';r.style.background=farge(p.id);ansikt(r,p.navn,p.bilde);b.append(r);return b}));
 }
 let profiler={};
-const person=(id,reserve)=>({id,navn:str(profiler[id]?.name)||reserve||'En venn',bilde:trygtBilde(profiler[id]?.photo)});
+const person=(id,reserve)=>({id,navn:str(profiler[id]?.name)||reserve||T('En venn'),bilde:trygtBilde(profiler[id]?.photo)});
 function hopp(){const k=$('kropp');k.classList.remove('hopp');k.getBoundingClientRect();k.classList.add('hopp')}
 // ---- Når noe blir gjort ----
 // Bøtta er full når ingenting er gjort. t er andelen som er tømt ut, fra 0 til 1
@@ -87,45 +87,45 @@ for(const li of document.querySelectorAll('#eks li')){const b=document.createEle
 // Store kort eller kompakt liste. Valget huskes i nettleseren
 let kompakt=false;try{kompakt=localStorage.getItem('bucky-visning')==='kompakt'}catch{}
 function visning(){
-  $('list').classList.toggle('kompakt',kompakt);const t=kompakt?'Vis store kort':'Vis kompakt liste';$('visning').setAttribute('aria-label',t);$('visning').title=t;
+  $('list').classList.toggle('kompakt',kompakt);const t=kompakt?T('Vis store kort'):T('Vis kompakt liste');$('visning').setAttribute('aria-label',t);$('visning').title=t;
   $('visning').innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="#16194a" aria-hidden="true">'+(kompakt?'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>':'<rect x="3" y="4" width="18" height="4" rx="2"/><rect x="3" y="10" width="18" height="4" rx="2"/><rect x="3" y="16" width="18" height="4" rx="2"/>')+'</svg>';
 }
 $('visning').onclick=()=>{kompakt=!kompakt;try{localStorage.setItem('bucky-visning',kompakt?'kompakt':'store')}catch{}visning()};visning();
 function mk(id){
   const li=document.createElement('li');
-  li.innerHTML=`<div class="bg" aria-hidden="true"></div><span class="gjort" aria-hidden="true">Gjort!</span><button class="tick" data-a="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5L20 7"/></svg></button><button class="emo" data-a="emoji"><span></span></button><div class="body"><h3></h3><p class="meta"></p><p class="txt"></p><p class="mem"></p></div><div class="foot"><div class="who" role="group" aria-label="Hvem er med"></div><button class="join" data-a="join"></button><button class="pen" data-a="edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16194a" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19Z"/></svg></button></div>`;
+  li.innerHTML=`<div class="bg" aria-hidden="true"></div><span class="gjort" aria-hidden="true">${T('Gjort!')}</span><button class="tick" data-a="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5L20 7"/></svg></button><button class="emo" data-a="emoji"><span></span></button><div class="body"><h3></h3><p class="meta"></p><p class="txt"></p><p class="mem"></p></div><div class="foot"><div class="who" role="group" aria-label="${T('Hvem er med')}"></div><button class="join" data-a="join"></button><button class="pen" data-a="edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16194a" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19Z"/></svg></button></div>`;
   li.dataset.id=id;return li;
 }
 function fill(li,d){
   const s=c=>li.querySelector(c),set=(c,t)=>{const e=s(c);if(e.textContent!==t)e.textContent=t;e.hidden=!t};
-  const fase=fest.get(li.dataset.id)||0,kryss=fest.get(li.dataset.id)!==0&&(!!str(d.done)||fase>0),done=fase?fase>1:kryss,j=joined(d),title=str(d.title)||'Uten tittel';
+  const fase=fest.get(li.dataset.id)||0,kryss=fest.get(li.dataset.id)!==0&&(!!str(d.done)||fase>0),done=fase?fase>1:kryss,j=joined(d),title=str(d.title)||T('Uten tittel');
   li.className=[done&&'done',fase&&'krysset',fase>1&&'vasker',fase&&fase<3&&'venter',fase===3&&'stempler hopper'].filter(Boolean).join(' ');set('h3',title);
-  set('.meta',[str(d.cat),str(d.place),done?'Gjort '+fmt(d.done):fmt(d.when)].filter(Boolean).join(' · '));
+  set('.meta',[T(str(d.cat)),str(d.place),done?T('Gjort {0}',fmt(d.done)):fmt(d.when)].filter(Boolean).join(' · '));
   set('.txt',str(d.note));set('.mem',str(d.mem));
   ansikter(s('.who'),j.map(i=>person(i,d.joined[i])));
-  const t=s('.tick');t.disabled=!canEdit;t.setAttribute('aria-pressed',kryss);t.setAttribute('aria-label',(kryss?'Gjort: ':'Marker som gjort: ')+title);
+  const t=s('.tick');t.disabled=!canEdit;t.setAttribute('aria-pressed',kryss);t.setAttribute('aria-label',T(kryss?'Gjort: {0}':'Marker som gjort: {0}',title));
   const em=emojiAv(d),eb=s('.emo'),et=em||EMOJI.forslag(title,str(d.cat),1)[0];
   if(eb.firstChild.textContent!==et)eb.firstChild.textContent=et;
   scene(li,et,str(d.cat));
-  eb.className='emo'+(em?TEMA.kort(em)?' kort':'':' tom');eb.hidden=!em&&!canEdit;eb.disabled=!canEdit;eb.setAttribute('aria-label',(em?'Bytt emoji '+em+' for ':'Legg til emoji på ')+title);
-  const e=s('[data-a=edit]');e.hidden=!canEdit;e.setAttribute('aria-label','Rediger '+title);
+  eb.className='emo'+(em?TEMA.kort(em)?' kort':'':' tom');eb.hidden=!em&&!canEdit;eb.disabled=!canEdit;eb.setAttribute('aria-label',em?T('Bytt emoji {0} for {1}',em,title):T('Legg til emoji på {0}',title));
+  const e=s('[data-a=edit]');e.hidden=!canEdit;e.setAttribute('aria-label',T('Rediger {0}',title));
   const b=s('.join');b.hidden=!canEdit||!me;b.classList.toggle('minne',done);
-  if(done){b.dataset.a='minne';b.removeAttribute('aria-pressed');b.textContent=str(d.mem)?'Rediger minne':'Skriv et minne'}
-  else{b.dataset.a='join';b.setAttribute('aria-pressed',j.includes(me));b.textContent=j.includes(me)?'Du er med':'Jeg er med'}
+  if(done){b.dataset.a='minne';b.removeAttribute('aria-pressed');b.textContent=str(d.mem)?T('Rediger minne'):T('Skriv et minne')}
+  else{b.dataset.a='join';b.setAttribute('aria-pressed',j.includes(me));b.textContent=j.includes(me)?T('Du er med'):T('Jeg er med')}
 }
 function draw(){
   if(!loaded||!LID)return;
   const gjort=x=>!!x.d.done&&!fest.has(x.id),tømt=x=>fest.has(x.id)?fest.get(x.id)>1:!!x.d.done,n=items.length,k=items.filter(tømt).length;
-  $('count').textContent=!n?'Hva skal i bøtta?':!k?'Bøtta er full!':k===n?'Tom bøtte!':`${n-k} igjen i bøtta`;
-  $('sub').textContent=!n?'Fyll meg med ting dere har lyst til å gjøre.':!k?'Hva gjør vi først?':k===n?'Dere har gjort alt. Fyll på med nye drømmer!':`${k} av ${n} er gjort. Hva blir det neste?`;
+  $('count').textContent=!n?T('Hva skal i bøtta?'):!k?T('Bøtta er full!'):k===n?T('Tom bøtte!'):T('{0} igjen i bøtta',n-k);
+  $('sub').textContent=!n?T('Fyll meg med ting dere har lyst til å gjøre.'):!k?T('Hva gjør vi først?'):k===n?T('Dere har gjort alt. Fyll på med nye drømmer!'):T('{0} av {1} er gjort. Hva blir det neste?',k,n);
   vann(n?k/n:0);
   $('add').hidden=$('fab').hidden=!canEdit;$('tools').hidden=!n;
-  for(const b of $('tabs').children){b.setAttribute('aria-pressed',b.dataset.f===filter);b.textContent={alle:'Alle '+n,igjen:'Gjenstår '+(n-k),gjort:'Gjort '+k}[b.dataset.f]}
+  for(const b of $('tabs').children){b.setAttribute('aria-pressed',b.dataset.f===filter);b.textContent={alle:T('Alle')+' '+n,igjen:T('Gjenstår')+' '+(n-k),gjort:T('Gjort')+' '+k}[b.dataset.f]}
   const q=$('q').value.trim().toLowerCase(),so=$('sort').value;
   const at=x=>+x.d.at||0;
-  const vis=items.filter(x=>(d=>(filter==='alle'||(filter==='gjort')===gjort(x))&&(!q||[d.title,d.cat,d.place,d.note,d.mem].map(str).join(' ').toLowerCase().includes(q)))(x.d))
+  const vis=items.filter(x=>(d=>(filter==='alle'||(filter==='gjort')===gjort(x))&&(!q||[d.title,T(str(d.cat)),d.place,d.note,d.mem].map(str).join(' ').toLowerCase().includes(q)))(x.d))
    .sort((a,b)=>(filter==='alle'?gjort(a)-gjort(b):0)||(so==='folk'?joined(b.d).length-joined(a.d).length:so==='dato'?NÅR.nøkkel(a.d.done||a.d.when).localeCompare(NÅR.nøkkel(b.d.done||b.d.when)):0)||at(b)-at(a));
-  const uten=canEdit?items.filter(x=>!harValgt(x.d)).length:0;$('mangler').hidden=!uten;$('mangler-t').textContent=uten===1?'Én ting mangler emoji.':uten+' ting mangler emoji.';
+  const uten=canEdit?items.filter(x=>!harValgt(x.d)).length:0;$('mangler').hidden=!uten;$('mangler-t').textContent=uten===1?T('Én ting mangler emoji.'):T('{0} ting mangler emoji.',uten);
   // Glir på plass når noe er gjort eller angret, også når en venn gjorde det
   const nå=new Map(items.map(x=>[x.id,gjort(x)])),flytt=!rolig()&&sist?.id===LID&&[...nå].some(([i,g])=>sist.m.has(i)&&sist.m.get(i)!==g);
   const fra=flytt?new Map([...rows].map(([i,li])=>[i,li.getBoundingClientRect()])):null,byttet=flytt?new Set([...nå].filter(([i,g])=>sist.m.get(i)!==g).map(x=>x[0])):null;sist={id:LID,m:nå};
@@ -136,8 +136,8 @@ function draw(){
     if(byttet.has(i))li.style.zIndex=3;li.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],{duration:850,easing:'cubic-bezier(.55,0,.15,1)'}).onfinish=()=>{li.style.zIndex=''}}
   $('empty').hidden=!!vis.length;
   if(!vis.length){
-    $('e-h').textContent=n?'Ingen treff':'Hva skal vi finne på?';
-    $('e-p').textContent=n?'Prøv et annet søk eller filter.':canEdit?'Skriv inn det første dere vil gjøre sammen, eller start med en av disse:':'Ingen har lagt til noe ennå.';
+    $('e-h').textContent=n?T('Ingen treff'):T('Hva skal vi finne på?');
+    $('e-p').textContent=n?T('Prøv et annet søk eller filter.'):canEdit?T('Skriv inn det første dere vil gjøre sammen, eller start med en av disse:'):T('Ingen har lagt til noe ennå.');
     $('ideas').innerHTML=!n&&canEdit?IDEAS.map(t=>`<button>${t}</button>`).join(''):'';
   }
 }
@@ -149,7 +149,7 @@ function velgEmoji(tittel,kat,nå,ferdig){
   const valg=e=>{$('emo-dlg').close();ferdig(e)};
   $('em-t').textContent=tittel;$('em-inn').value='';
   $('em-f').replaceChildren(...EMOJI.forslag(tittel,kat,8).map(e=>knapp(e,e===nå,()=>valg(e))));
-  $('em-g').replaceChildren(...Object.entries(EMOJI.GRUPPER).flatMap(([n,l])=>{const h=document.createElement('h3'),g=document.createElement('div');h.textContent=n;g.className='emogrid';g.append(...l.split(' ').map(e=>knapp(e,e===nå,()=>valg(e))));return [h,g]}));
+  $('em-g').replaceChildren(...Object.entries(EMOJI.GRUPPER).flatMap(([n,l])=>{const h=document.createElement('h3'),g=document.createElement('div');h.textContent=T(n);g.className='emogrid';g.append(...l.split(' ').map(e=>knapp(e,e===nå,()=>valg(e))));return [h,g]}));
   $('em-inn').oninput=()=>{const e=EMOJI.finn($('em-inn').value);if(e)valg(e)};
   $('em-ingen').onclick=()=>valg('');$('em-lukk').onclick=()=>$('emo-dlg').close();
   $('emo-dlg').showModal();$('emo-dlg').scrollTop=0;
@@ -163,13 +163,13 @@ function nyRad(){
   $('kat-tag').hidden=!t||katSelv;const kat=v.value,l=EMOJI.forslag(t,kat,6);
   if(!t)selv=false;if(!selv)nyEmoji=t?l[0]:'';$('ny-emo').hidden=!t;if(!t)return;
   const velg=e=>{nyEmoji=e;selv=true;nyRad()},vis=nyEmoji&&!l.includes(nyEmoji)?[nyEmoji,...l.slice(0,5)]:l;
-  $('ny-emo').replaceChildren(...vis.map(e=>knapp(e,e===nyEmoji,()=>velg(e))),knapp('Flere',false,()=>velgEmoji(t,kat,nyEmoji,velg),true),knapp('Ingen',!nyEmoji,()=>velg(''),true));
+  $('ny-emo').replaceChildren(...vis.map(e=>knapp(e,e===nyEmoji,()=>velg(e))),knapp(T('Flere'),false,()=>velgEmoji(t,kat,nyEmoji,velg),true),knapp(T('Ingen'),!nyEmoji,()=>velg(''),true));
 }
 $('new-title').addEventListener('input',nyRad);$('new-cat').addEventListener('change',()=>{katSelv=true;nyRad()});$('new-cat').value='Annet';
 $('mangler-ja').onclick=async()=>{
   const lid=LID,l=items.filter(x=>!harValgt(x.d)).map(x=>[x.id,EMOJI.forslag(str(x.d.title),str(x.d.cat),1)[0]]);
   const ok=await Promise.all(l.map(([id,e])=>save(id,r=>FB.updateDoc(r,{img:{emoji:e}}),lid)));
-  if(ok.every(Boolean))toast('Emojier lagt til. Trykk på en for å bytte.',()=>l.forEach(([id])=>save(id,r=>FB.updateDoc(r,{img:FB.deleteField()}),lid)));
+  if(ok.every(Boolean))toast(T('Emojier lagt til. Trykk på en for å bytte.'),()=>l.forEach(([id])=>save(id,r=>FB.updateDoc(r,{img:FB.deleteField()}),lid)));
 };
 
 $('add').onsubmit=async e=>{e.preventDefault();const title=$('new-title').value.trim();if(!title||!LID)return;
@@ -187,7 +187,7 @@ $('list').onclick=e=>{const lid=LID;const b=e.target.closest('[data-a]');if(!b||
   if(b.dataset.a==='join'&&me)save(id,r=>FB.updateDoc(r,{['joined.'+me]:joined(d).includes(me)?FB.deleteField():myName()}));
   if(b.dataset.a==='minne')edit(id,'mem')
   if(b.dataset.a==='tick'){const old=str(d.done),sett=(v,l)=>{avbryt(id);if(v&&!old&&l===undefined)feir(id);return save(id,r=>FB.updateDoc(r,{done:v}),lid).then(ok=>{if(!ok){avbryt(id);draw()}return ok})};
-    sett(old?'':today()).then(ok=>ok&&toast(old?'Tilbake i bøtta':'Gjort!',()=>sett(old,1)))}};
+    sett(old?'':today()).then(ok=>ok&&toast(old?T('Tilbake i bøtta'):T('Gjort!'),()=>sett(old,1)))}};
 REDIGER.init({kategorier:CATS,scene,velgEmoji,spør,forslag:(t,k)=>EMOJI.forslag(t,k,1)[0],
   // Ble noe gjort, holdes kortet igjen til menyen er lukket, så vannet synes
   lagre:async(v,nettoppGjort,lukk)=>{const id=editing;if(nettoppGjort){avbryt(id);fest.set(id,0)}
@@ -196,30 +196,30 @@ REDIGER.init({kategorier:CATS,scene,velgEmoji,spør,forslag:(t,k)=>EMOJI.forslag
     return ok}});
 $('dlg').onclose=()=>{editing=null};
 $('del').onclick=async()=>{const lid=LID,id=editing,d=items.find(x=>x.id===id)?.d;if(!d){$('dlg').close();return}
-  const copy=JSON.parse(JSON.stringify(d));if(await save(id,r=>FB.deleteDoc(r))){$('dlg').close();toast('Slettet',()=>save(id,r=>FB.setDoc(r,copy),lid))}};
+  const copy=JSON.parse(JSON.stringify(d));if(await save(id,r=>FB.deleteDoc(r))){$('dlg').close();toast(T('Slettet'),()=>save(id,r=>FB.setDoc(r,copy),lid))}};
 $('undo').onclick=()=>{$('toast').hidden=true;undoFn?.()};
 $('tabs').onclick=e=>{if(e.target.dataset.f){filter=e.target.dataset.f;draw()}};
 $('q').oninput=$('sort').onchange=()=>draw();
 
 // ---- Hjelpere ----
 const mail=()=>(user?.email||'').toLowerCase();
-const myName=()=>((user?.displayName||'').trim().split(/\s+/)[0]||mail().split('@')[0]||'En venn').slice(0,40);
-const fail=()=>toast('Ble ikke lagret. Prøv igjen.');
+const myName=()=>((user?.displayName||'').trim().split(/\s+/)[0]||mail().split('@')[0]||T('En venn')).slice(0,40);
+const fail=()=>toast(T('Ble ikke lagret. Prøv igjen.'));
 const D=(...p)=>FB.doc(db,ROT,...p), C=(...p)=>FB.collection(db,ROT,...p);
 const url=id=>location.origin+location.pathname+'#/b/'+id;
-const ROLLE={edit:'Kan redigere',view:'Kan se'};
+const ROLLE={edit:T('Kan redigere'),view:T('Kan se')};
 function spør(tittel,tekst,ja){
   $('sp-t').textContent=tittel;$('sp-p').textContent=tekst;$('sp-ja').textContent=ja;$('spor').showModal();
   return new Promise(ok=>{let svar=false;$('sp-ja').onclick=()=>{svar=true;$('spor').close()};$('sp-nei').onclick=()=>$('spor').close();$('spor').onclose=()=>{if(!$('spor').open)ok(svar)}});
 }
-async function kopier(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch{await spør('Kopier selv',t,'Ferdig')}}
+async function kopier(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch{await spør(T('Kopier selv'),t,T('Ferdig'))}}
 
 // ---- Konto ----
 const rund=el=>ansikt(el,user.displayName||mail(),user.photoURL);
 function meny(vis){$('meny').hidden=!vis;$('konto').setAttribute('aria-expanded',vis)}
 function konto(){
   meny(false);$('login').hidden=!!user;$('kontoboks').hidden=!user;if(!user)return;
-  rund($('konto'));rund($('m-rund'));$('konto').setAttribute('aria-label','Konto: logget inn som '+mail());
+  rund($('konto'));rund($('m-rund'));$('konto').setAttribute('aria-label',T('Konto: logget inn som {0}',mail()));
   $('m-navn').textContent=user.displayName||'';$('m-mail').textContent=mail();
 }
 $('konto').onclick=()=>meny($('meny').hidden);
@@ -227,7 +227,7 @@ document.addEventListener('click',e=>{if(!$('kontoboks').contains(e.target))meny
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('meny').hidden){meny(false);$('konto').focus()}});
 const loggInn=async()=>{meny(false);try{const p=new FB.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await FB.signInWithPopup(auth,p)}
   catch(e){const c=e?.code||'';if(/popup-closed|cancelled/.test(c))return;
-    toast(c==='auth/unauthorized-domain'?'Nettadressen er ikke godkjent i Firebase ennå (Authentication > Settings > Authorized domains).':c==='auth/operation-not-allowed'||c==='auth/configuration-not-found'?'Google-innlogging er ikke slått på i Firebase ennå.':c==='auth/popup-blocked'?'Nettleseren stoppet innloggingsvinduet. Tillat vinduet og prøv igjen.':'Innloggingen virket ikke. Åpne siden i Safari eller Chrome og prøv igjen.')}};
+    toast(c==='auth/unauthorized-domain'?T('Nettadressen er ikke godkjent i Firebase ennå (Authentication > Settings > Authorized domains).'):c==='auth/operation-not-allowed'||c==='auth/configuration-not-found'?T('Google-innlogging er ikke slått på i Firebase ennå.'):c==='auth/popup-blocked'?T('Nettleseren stoppet innloggingsvinduet. Tillat vinduet og prøv igjen.'):T('Innloggingen virket ikke. Åpne siden i Safari eller Chrome og prøv igjen.'))}};
 $('login').onclick=$('bytt').onclick=loggInn;
 $('start').onclick=()=>{location.hash='';loggInn()};
 // Etter utlogging: til forsiden, ikke til en bøtte som ser låst ut
@@ -249,18 +249,18 @@ function vis(){
 }
 function hjem(my){
   document.title='Bucky';
-  if(!user){vann(0);$('count').textContent='Hei, jeg er Bucky!';$('sub').textContent='Hva har dere lyst til å gjøre sammen?';$('velkommen').hidden=false;return}
-  vann(0);$('count').textContent='Hei, '+myName()+'!';$('sub').textContent='Hvilken bøtte skal vi fylle?';$('hjem').hidden=false;
+  if(!user){vann(0);$('count').textContent=T('Hei, jeg er Bucky!');$('sub').textContent=T('Hva har dere lyst til å gjøre sammen?');$('velkommen').hidden=false;return}
+  vann(0);$('count').textContent=T('Hei, {0}!',myName());$('sub').textContent=T('Hvilken bøtte skal vi fylle?');$('hjem').hidden=false;
   let mine=null,delte=[];
-  const kort=(l,min)=>{const li=document.createElement('li'),a=document.createElement('a'),p=document.createElement('p');a.href='#/b/'+l.id;a.textContent=str(l.d.name)||'Uten navn';
-    p.textContent=min?(l.d.link==='none'?'Du eier den':'Du eier den · Delt med lenke'):'Eies av '+(str(l.d.ownerName)||'en venn');li.append(a,p);
-    if(!min){li.className='delt';const b=document.createElement('button');b.textContent='Fjern';b.setAttribute('aria-label','Fjern '+a.textContent+' fra oversikten');b.onclick=()=>FB.deleteDoc(D('invites',mail(),'lists',l.id)).catch(fail);li.append(b)}
+  const kort=(l,min)=>{const li=document.createElement('li'),a=document.createElement('a'),p=document.createElement('p');a.href='#/b/'+l.id;a.textContent=str(l.d.name)||T('Uten navn');
+    p.textContent=min?(l.d.link==='none'?T('Du eier den'):T('Du eier den · Delt med lenke')):T('Eies av {0}',str(l.d.ownerName)||T('en venn'));li.append(a,p);
+    if(!min){li.className='delt';const b=document.createElement('button');b.textContent=T('Fjern');b.setAttribute('aria-label',T('Fjern {0} fra oversikten',a.textContent));b.onclick=()=>FB.deleteDoc(D('invites',mail(),'lists',l.id)).catch(fail);li.append(b)}
     return li};
   const tegn=()=>{if(my!==runde)return;const f=(a,b)=>(+b.d.at||0)-(+a.d.at||0);
     if(mine){$('mine').replaceChildren(...mine.sort(f).map(l=>kort(l,true)));$('ingen').hidden=!!mine.length}
     const egne=new Set((mine||[]).map(l=>l.id)),d=delte.filter(l=>!egne.has(l.id)).sort(f);$('delte').replaceChildren(...d.map(l=>kort(l,false)));$('delt-boks').hidden=!d.length};
   $('mine').replaceChildren();$('ingen').hidden=true;$('delt-boks').hidden=true;
-  const feil=()=>{if(my===runde)note('Får ikke hentet bøttene. Er de nye reglene lagt inn i Firebase? Last siden på nytt etterpå.')};
+  const feil=()=>{if(my===runde)note(T('Får ikke hentet bøttene. Er de nye reglene lagt inn i Firebase? Last siden på nytt etterpå.'))};
   stopp.push(FB.onSnapshot(FB.query(C('lists'),FB.where('owner','==',me)),s=>{mine=s.docs.map(x=>({id:x.id,d:x.data()}));tegn()},feil),
     FB.onSnapshot(C('invites',mail(),'lists'),async s=>{
       const r=await Promise.all(s.docs.map(x=>FB.getDoc(D('lists',x.id)).then(y=>y.exists()?{id:x.id,d:y.data()}:null,()=>null)));
@@ -285,20 +285,20 @@ function vær(id,my){
   stopp.push(FB.onSnapshot(C('lists',id,'profiles'),s=>{if(my!==runde)return;profiler=Object.fromEntries(s.docs.map(x=>[x.id,x.data()]));tegnHer();draw()},()=>{}),
     ()=>{clearInterval(puls);clearInterval(sjekk);document.removeEventListener('visibilitychange',synlig);removeEventListener('pagehide',ut);ut();gåUt=null});
 }
-function lukket(){hide('Denne bøtta er privat','Du kan lage din egen!','Er du invitert? Logg inn med Google-kontoen du ble invitert med.');$('velkommen').hidden=false}
+function lukket(){hide(T('Denne bøtta er privat'),T('Du kan lage din egen!'),T('Er du invitert? Logg inn med Google-kontoen du ble invitert med.'));$('velkommen').hidden=false}
 function åpne(id,my){
-  $('count').textContent='Henter bøtta …';$('sub').textContent='';vann(0);
+  $('count').textContent=T('Henter bøtta …');$('sub').textContent='';vann(0);
   const nektet=()=>{if(my!==runde)return;
-    user?hide('Bøtta er lukket','Jeg slipper bare inn inviterte.','Du er logget inn som '+mail()+', men har ikke tilgang. Be eieren invitere deg.'):lukket()};
+    user?hide(T('Bøtta er lukket'),T('Jeg slipper bare inn inviterte.'),T('Du er logget inn som {0}, men har ikke tilgang. Be eieren invitere deg.',mail())):lukket()};
   let itemsPå=false,rolleKlar=!user;
   const oppdater=()=>{
     if(my!==runde||!liste||!rolleKlar)return;
     const før=isOwner;isOwner=!!me&&liste.owner===me;canEdit=isOwner||(!!user&&(rolle==='edit'||liste.link==='edit'));
     $('topp').hidden=false;$('tilbake').hidden=!user;$('navn').textContent=str(liste.name);document.title=str(liste.name)+' · Bucky';
-    $('eier').textContent=isOwner?'Du eier denne bøtta':'Eies av '+(str(liste.ownerName)||'en venn')+(canEdit?'':' · Du kan se');
+    $('eier').textContent=isOwner?T('Du eier denne bøtta'):T('Eies av {0}',str(liste.ownerName)||T('en venn'))+(canEdit?'':T(' · Du kan se'));
     $('share').hidden=!isOwner;
     if(før&&!isOwner){if($('share-dlg').open)$('share-dlg').close();stoppFolk?.();stoppFolk=null}
-    note(canEdit?'':user?'Du kan se denne bøtta. Be eieren om tilgang hvis du skal kunne redigere.':liste.link==='edit'?'Logg inn for å legge til og krysse av.':'Du ser på denne bøtta. Er du invitert til å redigere, kan du logge inn.');
+    note(canEdit?'':user?T('Du kan se denne bøtta. Be eieren om tilgang hvis du skal kunne redigere.'):liste.link==='edit'?T('Logg inn for å legge til og krysse av.'):T('Du ser på denne bøtta. Er du invitert til å redigere, kan du logge inn.'));
     if($('share-dlg').open)delInfo();
     if(!itemsPå){itemsPå=true;stopp.push(FB.onSnapshot(C('lists',id,'items'),s=>{if(my!==runde)return;loaded=true;items=s.docs.map(x=>({id:x.id,d:x.data()}));draw()},nektet));
       // Husk bøtta under «Delt med meg»
@@ -307,29 +307,29 @@ function åpne(id,my){
     draw();
   };
   stopp.push(FB.onSnapshot(D('lists',id),s=>{if(my!==runde)return;
-    if(!s.exists()){if(!s.metadata.fromCache)hide('Fant ikke bøtta','Den kan være slettet.','Sjekk lenken, eller be eieren om en ny.');return}
+    if(!s.exists()){if(!s.metadata.fromCache)hide(T('Fant ikke bøtta'),T('Den kan være slettet.'),T('Sjekk lenken, eller be eieren om en ny.'));return}
     liste=s.data();oppdater()},nektet));
   if(user)stopp.push(FB.onSnapshot(D('lists',id,'people',mail()),s=>{if(my!==runde)return;rolle=s.exists()?s.data().role:null;rolleKlar=true;
     if(s.exists()&&s.data().uid!==me)FB.updateDoc(D('lists',id,'people',mail()),{uid:me,name:myName()}).catch(()=>{});
     oppdater()},()=>{rolle=null;rolleKlar=true;oppdater()}));
 }
 $('ny').onsubmit=async e=>{e.preventDefault();const name=$('ny-navn').value.trim();if(!name||!user)return;const id=FB.doc(C('lists')).id;
-  try{await FB.setDoc(D('lists',id),{name,owner:me,ownerName:myName(),link:'none',at:Date.now()});$('ny-navn').value='';location.hash='#/b/'+id}catch{toast('Bøtta ble ikke laget. Prøv igjen.')}};
+  try{await FB.setDoc(D('lists',id),{name,owner:me,ownerName:myName(),link:'none',at:Date.now()});$('ny-navn').value='';location.hash='#/b/'+id}catch{toast(T('Bøtta ble ikke laget. Prøv igjen.'))}};
 
 // ---- Deling (bare eieren) ----
-const INFO={none:'Bare du og de du inviterer, kan åpne bøtta.',view:'Alle som får lenken, kan se bøtta og fornavnene til dem som er med. De trenger ikke logge inn. Innloggede ser også Google-bilde, fullt navn og hvem som er inne.',edit:'Alle som får lenken og logger inn med Google, kan endre og slette ting i bøtta, og ser hvem som er med og inne.'};
+const INFO={none:T('Bare du og de du inviterer, kan åpne bøtta.'),view:T('Alle som får lenken, kan se bøtta og fornavnene til dem som er med. De trenger ikke logge inn. Innloggede ser også Google-bilde, fullt navn og hvem som er inne.'),edit:T('Alle som får lenken og logger inn med Google, kan endre og slette ting i bøtta, og ser hvem som er med og inne.')};
 function delInfo(){$('link').value=liste.link;$('link-info').textContent=INFO[liste.link]||''}
 let folkNå=[];
 function folk(l){
   folkNå=l;const id=LID;
   $('people').replaceChildren(...l.map(({m,d})=>{const li=document.createElement('li'),s=document.createElement('span'),v=document.createElement('select'),b=document.createElement('button');
-    s.textContent=m;v.setAttribute('aria-label','Tilgang for '+m);
-    for(const [k,t] of [...Object.entries(ROLLE),...(d.uid?[['eier','Gjør til eier']]:[]),['bort','Fjern tilgang']])v.add(new Option(t,k));v.value=d.role;
+    s.textContent=m;v.setAttribute('aria-label',T('Tilgang for {0}',m));
+    for(const [k,t] of [...Object.entries(ROLLE),...(d.uid?[['eier',T('Gjør til eier')]]:[]),['bort',T('Fjern tilgang')]])v.add(new Option(t,k));v.value=d.role;
     v.onchange=async()=>{const n=v.value;try{
       if(n==='bort'){await fjern(id,m);if(d.uid)FB.deleteDoc(D('lists',id,'profiles',d.uid)).catch(()=>{})}
-      else if(n==='eier'){if(await spør('Gi bort bøtta?',m+' blir eier og bestemmer hvem som har tilgang. Du kan fortsatt redigere.','Gjør til eier'))await giBort(id,m,d);else v.value=d.role}
+      else if(n==='eier'){if(await spør(T('Gi bort bøtta?'),T('{0} blir eier og bestemmer hvem som har tilgang. Du kan fortsatt redigere.',m),T('Gjør til eier')))await giBort(id,m,d);else v.value=d.role}
       else await FB.updateDoc(D('lists',id,'people',m),{role:n})}catch{v.value=d.role;fail()}};
-    b.className='kop';b.textContent='Kopier invitasjon';b.onclick=()=>kopier(`Hei! Jeg har delt bøtta «${liste.name}» med deg i Bucky. Logg inn med ${m} her: ${url(id)}`,'Invitasjonen er kopiert. Lim den inn i en melding.');
+    b.className='kop';b.textContent=T('Kopier invitasjon');b.onclick=()=>kopier(T('Hei! Jeg har delt bøtta «{0}» med deg i Bucky. Logg inn med {1} her: {2}',liste.name,m,url(id)),T('Invitasjonen er kopiert. Lim den inn i en melding.'));
     li.append(s,v,b);return li}));
 }
 async function fjern(id,m){const b=FB.writeBatch(db);b.delete(D('lists',id,'people',m));b.delete(D('invites',m,'lists',id));await b.commit()}
@@ -338,7 +338,7 @@ async function giBort(id,m,d){
   b.set(D('lists',id,'people',mail()),{role:'edit',uid:me,name:myName(),at:Date.now()});b.set(D('invites',mail(),'lists',id),{at:Date.now()});
   b.delete(D('lists',id,'people',m));b.delete(D('invites',m,'lists',id));
   b.update(D('lists',id),{owner:d.uid,ownerName:str(d.name)||m.split('@')[0]});
-  await b.commit();toast('Bøtta har fått ny eier.');
+  await b.commit();toast(T('Bøtta har fått ny eier.'));
 }
 $('share').onclick=()=>{const id=LID;delInfo();$('nytt-navn').value=str(liste.name);$('mail').value='';folk([]);
   stoppFolk?.();stoppFolk=FB.onSnapshot(C('lists',id,'people'),s=>{if(id===LID)folk(s.docs.map(x=>({m:x.id,d:x.data()})))},()=>{});$('share-dlg').showModal()};
@@ -347,14 +347,14 @@ $('share-close').onclick=()=>$('share-dlg').close();
 $('mail').oninput=()=>$('mail').setCustomValidity('');
 const siMail=t=>{$('mail').setCustomValidity(t);$('mail').reportValidity()};
 $('invite').onsubmit=async e=>{e.preventDefault();const id=LID,m=$('mail').value.trim().toLowerCase();if(!m||m.includes('/'))return;
-  if(m===mail())return siMail('Du eier allerede bøtta.');
-  if(folkNå.some(x=>x.m===m))return siMail('Allerede invitert. Endre tilgangen i listen under.');
-  try{const b=FB.writeBatch(db);b.set(D('lists',id,'people',m),{role:$('rolle').value,at:Date.now()});b.set(D('invites',m,'lists',id),{at:Date.now()});await b.commit();$('mail').value=''}catch{siMail('Ble ikke lagret. Prøv igjen.')}};
+  if(m===mail())return siMail(T('Du eier allerede bøtta.'));
+  if(folkNå.some(x=>x.m===m))return siMail(T('Allerede invitert. Endre tilgangen i listen under.'));
+  try{const b=FB.writeBatch(db);b.set(D('lists',id,'people',m),{role:$('rolle').value,at:Date.now()});b.set(D('invites',m,'lists',id),{at:Date.now()});await b.commit();$('mail').value=''}catch{siMail(T('Ble ikke lagret. Prøv igjen.'))}};
 $('link').onchange=async()=>{const v=$('link').value;$('link-info').textContent=INFO[v];try{await FB.updateDoc(D('lists',LID),{link:v})}catch{delInfo();fail()}};
-$('kopier').onclick=()=>kopier(url(LID),liste.link==='none'?'Lenken er kopiert. Bare inviterte kan åpne den.':'Lenken er kopiert.');
-$('omdop').onsubmit=async e=>{e.preventDefault();const name=$('nytt-navn').value.trim();if(!name)return;try{await FB.updateDoc(D('lists',LID),{name});toast('Navnet er lagret.')}catch{fail()}};
+$('kopier').onclick=()=>kopier(url(LID),liste.link==='none'?T('Lenken er kopiert. Bare inviterte kan åpne den.'):T('Lenken er kopiert.'));
+$('omdop').onsubmit=async e=>{e.preventDefault();const name=$('nytt-navn').value.trim();if(!name)return;try{await FB.updateDoc(D('lists',LID),{name});toast(T('Navnet er lagret.'))}catch{fail()}};
 $('slett').onclick=async()=>{const id=LID,navn=liste.name;
-  if(!await spør('Slette bøtta?',`«${navn}» og alt i den blir borte for alle. Det kan ikke angres.`,'Slett for godt'))return;
+  if(!await spør(T('Slette bøtta?'),T('«{0}» og alt i den blir borte for alle. Det kan ikke angres.',navn),T('Slett for godt')))return;
   try{
     const [i,p]=await Promise.all([FB.getDocs(C('lists',id,'items')),FB.getDocs(C('lists',id,'people'))]);
     // Selve bøtta slettes sist, fordi reglene slår opp eieren der
@@ -364,8 +364,8 @@ $('slett').onclick=async()=>{const id=LID,navn=liste.name;
     for(const x of p.docs)await fjern(id,x.id);
     await Promise.all(i.docs.map(x=>FB.deleteDoc(D('lists',id,'items',x.id))));
     runde++;
-    await FB.deleteDoc(D('lists',id));location.hash='';vis();toast('Bøtta er slettet.');
-  }catch{toast('Fikk ikke slettet alt. Prøv igjen.');vis()}};
+    await FB.deleteDoc(D('lists',id));location.hash='';vis();toast(T('Bøtta er slettet.'));
+  }catch{toast(T('Fikk ikke slettet alt. Prøv igjen.'));vis()}};
 
 // ---- Flytt den gamle, felles listen inn som eierens første bøtte (én gang) ----
 let flytter=false;
@@ -386,10 +386,10 @@ async function flytt(){
   }finally{flytter=false}
 }
 
-if(typeof firebaseConfig==='undefined'||!firebaseConfig.projectId){$('count').textContent='Nesten klar';note('Lim inn oppsettet fra Firebase i config.js, og last opp mappen på nytt.')}
+if(typeof firebaseConfig==='undefined'||!firebaseConfig.projectId){$('count').textContent=T('Nesten klar');note(T('Lim inn oppsettet fra Firebase i config.js, og last opp mappen på nytt.'))}
 else{
   const app=FB.initializeApp(firebaseConfig);auth=FB.getAuth(app);db=FB.getFirestore(app);
-  const treg=setTimeout(()=>note('Får ikke kontakt med innloggingen. Sjekk nettet, og last siden på nytt.'),10000);
+  const treg=setTimeout(()=>note(T('Får ikke kontakt med innloggingen. Sjekk nettet, og last siden på nytt.')),10000);
   FB.onAuthStateChanged(auth,u=>{clearTimeout(treg);user=u;me=u?.uid||null;konto();vis()});
   addEventListener('hashchange',()=>{if(auth)vis()});
 }

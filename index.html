@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bucky</title>
 <meta name="description" content="Ting vi har lyst til å gjøre sammen.">
+<script>try{if(localStorage.getItem('bucky-sprak')==='en')document.documentElement.classList.add('bytter')}catch{}</script>
 <meta name="theme-color" content="#ffc4d8">
 <meta name="apple-mobile-web-app-title" content="Bucky">
 <meta property="og:title" content="Bucky">
@@ -40,6 +41,7 @@ h1 a{color:inherit;text-decoration:none}
 #kontoboks{position:relative}
 #konto,.rund{display:grid;place-items:center;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;overflow:hidden;background:#5c4db1;color:#fff;font-weight:700;font-size:21px;line-height:1}
 #konto{position:relative;width:36px;height:36px;font-size:17px;overflow:visible;box-shadow:0 0 0 2px #fff;margin:4px}#konto::after{content:"";position:absolute;inset:-5px;border-radius:50%}
+#bar #sprak{position:relative;width:36px;height:36px;min-height:0;margin:4px;padding:0;border-radius:50%;font-size:14px;line-height:1;text-align:center;color:var(--ink);box-shadow:0 0 0 2px #fff}#sprak::after{content:"";position:absolute;inset:-5px -4px;border-radius:50%}.bytter body{visibility:hidden}
 #konto img,.rund img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 #meny{position:absolute;z-index:5;right:0;top:56px;width:min(290px,calc(100vw - 28px));padding:20px;border-radius:26px;background:#fff;box-shadow:0 0 0 3px var(--ink);display:grid;gap:8px;justify-items:center;text-align:center;overflow-wrap:anywhere}
 #meny .rund{width:64px;height:64px;font-size:30px}#m-navn{font-weight:800;font-size:18px}#m-mail{color:var(--soft);font-size:15px;margin-bottom:6px}#meny button{width:100%;background:var(--fane)}
@@ -78,7 +80,7 @@ main{position:relative;background:#fff;margin-inline:calc(var(--kant)*-1);paddin
 @media(max-width:379px){#bar button{padding-inline:13px;font-size:15px}h1{font-size:36px}#tabs button{font-size:15px}}
 </style>
 <div id="side">
-<header id="bar"><h1><a href="#">Bucky</a></h1><button id="login" hidden>Logg inn</button>
+<header id="bar"><h1><a href="#">Bucky</a></h1><button id="login" hidden>Logg inn</button><button id="sprak"></button>
 <div id="kontoboks" hidden><button id="konto" aria-haspopup="true" aria-expanded="false" aria-controls="meny"></button>
 <div id="meny" hidden><span class="rund" id="m-rund" aria-hidden="true"></span><p id="m-navn"></p><p id="m-mail"></p><button id="bytt">Bytt konto</button><button id="logout">Logg ut</button></div></div></header>
 <section id="figur" aria-label="Status">
@@ -278,7 +280,7 @@ dialog::backdrop{background:#16194aa6}dialog h2{font-size:28px;color:var(--blå)
 </style>
 <dialog id="dlg" aria-label="Rediger aktivitet"><form id="edit" novalidate>
 <div id="e-topp"><div class="bg" aria-hidden="true"></div>
-<div class="e-knapper"><button type="button" id="cancel" aria-label="Lukk uten å lagre"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button><button class="go" id="e-lagre">Ferdig</button></div>
+<div class="e-knapper"><button type="button" id="cancel" aria-label="Lukk uten å lagre"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button><button class="go" id="e-lagre" data-en="Save">Ferdig</button></div>
 <div class="e-tittel"><textarea id="e-title" rows="1" maxlength="140" enterkeyhint="done" aria-label="Hva dere skal gjøre"></textarea><button type="button" id="e-emo"><span></span></button></div></div>
 <div id="e-ark"><div id="e-rull"><div id="e-cat" role="group" aria-label="Kategori"></div>
 <div class="e-rad" data-k="mem"><button type="button" class="e-linje" aria-expanded="false" aria-controls="e-inn-mem"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20C5 15 3 12 3 9A4.5 4.5 0 0 1 12 7A4.5 4.5 0 0 1 21 9C21 12 19 15 12 20Z"/></svg></i><span><small>Minne</small><b></b></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L16 12L9 19"/></svg></button><div class="e-inn" id="e-inn-mem" hidden><textarea id="e-mem" rows="4" maxlength="1500" aria-label="Minne" placeholder="Hvordan var det?"></textarea></div></div>
@@ -309,6 +311,7 @@ dialog::backdrop{background:#16194aa6}dialog h2{font-size:28px;color:var(--blå)
 <dialog id="spor" aria-labelledby="sp-t"><h2 id="sp-t"></h2><p id="sp-p"></p><div class="acts"><button id="sp-nei">Avbryt</button><button class="go" id="sp-ja"></button></div></dialog>
 <div id="toast" role="status" hidden><span id="t-m"></span><button id="undo">Angre</button></div>
 
+<script src="sprak.js"></script>
 <script src="firebase.js"></script>
 <script src="config.js"></script>
 <script src="emoji.js"></script>
