@@ -129,7 +129,9 @@ const loggInn=async()=>{meny(false);try{const p=new FB.GoogleAuthProvider();p.se
   catch(e){const c=e?.code||'';if(/popup-closed|cancelled/.test(c))return;
     toast(c==='auth/unauthorized-domain'?'Nettadressen er ikke godkjent i Firebase ennå (Authentication > Settings > Authorized domains).':c==='auth/operation-not-allowed'||c==='auth/configuration-not-found'?'Google-innlogging er ikke slått på i Firebase ennå.':c==='auth/popup-blocked'?'Nettleseren stoppet innloggingsvinduet. Tillat vinduet og prøv igjen.':'Innloggingen virket ikke. Åpne siden i Safari eller Chrome og prøv igjen.')}};
 $('login').onclick=$('bytt').onclick=loggInn;
-$('logout').onclick=()=>{meny(false);FB.signOut(auth)};
+$('start').onclick=()=>{location.hash='';loggInn()};
+// Etter utlogging: til forsiden, ikke til en bøtte som ser låst ut
+$('logout').onclick=()=>{meny(false);location.hash='';FB.signOut(auth)};
 
 // ---- Visning: Mine bøtter eller én bøtte ----
 let runde=0,stopp=[],stoppFolk=null,rolle=null;
@@ -137,7 +139,7 @@ const vann=y=>$('water').style.transform=`translateY(${y}px)`;
 function tøm(){
   for(const f of stopp)f();stopp=[];stoppFolk?.();stoppFolk=null;loaded=false;canEdit=isOwner=false;rolle=null;liste=null;items=[];
   for(const li of rows.values())li.remove();rows.clear();
-  for(const i of ['add','fab','tools','empty','topp','hjem','share'])$(i).hidden=true;
+  for(const i of ['add','fab','tools','empty','topp','hjem','velkommen','share'])$(i).hidden=true;
   document.body.classList.remove('legger');for(const i of ['dlg','share-dlg','spor'])if($(i).open)$(i).close();note('');
 }
 function hide(count,sub,msg){tøm();vann(44);$('count').textContent=count;$('sub').textContent=sub;note(msg);$('topp').hidden=!user;$('navn').textContent=$('eier').textContent=''}
@@ -148,7 +150,7 @@ function vis(){
 }
 function hjem(my){
   document.title='Bucky';
-  if(!user){vann(20);$('count').textContent='Hei, jeg er Bucky!';$('sub').textContent='Jeg passer på alt dere har lyst til å gjøre sammen.';note('Logg inn med Google for å lage bøtter og se dem som er delt med deg.');return}
+  if(!user){vann(20);$('count').textContent='Hei, jeg er Bucky!';$('sub').textContent='Hva har dere lyst til å gjøre sammen?';$('velkommen').hidden=false;return}
   vann(16);$('count').textContent='Hei, '+myName()+'!';$('sub').textContent='Hvilken bøtte skal vi fylle?';$('hjem').hidden=false;
   let mine=null,delte=[];
   const kort=(l,min)=>{const li=document.createElement('li'),a=document.createElement('a'),p=document.createElement('p');a.href='#/b/'+l.id;a.textContent=str(l.d.name)||'Uten navn';
@@ -166,10 +168,11 @@ function hjem(my){
       delte=r.filter(Boolean);tegn()},feil));
   flytt().catch(()=>{});
 }
+function lukket(){hide('Denne bøtta er privat','Du kan lage din egen!','Er du invitert? Logg inn med Google-kontoen du ble invitert med.');$('velkommen').hidden=false}
 function åpne(id,my){
   $('count').textContent='Henter bøtta …';$('sub').textContent='';vann(44);
   const nektet=()=>{if(my!==runde)return;
-    user?hide('Bøtta er lukket','Jeg slipper bare inn inviterte.','Du er logget inn som '+mail()+', men har ikke tilgang. Be eieren invitere deg.'):hide('Bøtta er lukket','Er du invitert?','Logg inn med Google-kontoen du er invitert med for å åpne bøtta.')};
+    user?hide('Bøtta er lukket','Jeg slipper bare inn inviterte.','Du er logget inn som '+mail()+', men har ikke tilgang. Be eieren invitere deg.'):lukket()};
   let itemsPå=false,rolleKlar=!user;
   const oppdater=()=>{
     if(my!==runde||!liste||!rolleKlar)return;

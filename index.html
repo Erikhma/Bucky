@@ -39,7 +39,8 @@ h1{margin-right:auto;font-size:clamp(40px,7vw,60px);line-height:1;color:var(--bl
 h1 a{color:inherit;text-decoration:none}
 #kontoboks{position:relative}
 #konto,.rund{display:grid;place-items:center;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;overflow:hidden;background:#5c4db1;color:#fff;font-weight:700;font-size:21px;line-height:1}
-#konto{box-shadow:0 0 0 3px #fff}#konto img,.rund img{width:100%;height:100%;object-fit:cover}
+#konto{position:relative;width:36px;height:36px;font-size:17px;overflow:visible;box-shadow:0 0 0 2px #fff;margin:4px}#konto::after{content:"";position:absolute;inset:-5px;border-radius:50%}
+#konto img,.rund img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 #meny{position:absolute;z-index:5;right:0;top:56px;width:min(290px,calc(100vw - 28px));padding:20px;border-radius:26px;background:#fff;box-shadow:0 0 0 3px var(--ink);display:grid;gap:8px;justify-items:center;text-align:center;overflow-wrap:anywhere}
 #meny .rund{width:64px;height:64px;font-size:30px}#m-navn{font-weight:800;font-size:18px}#m-mail{color:var(--soft);font-size:15px;margin-bottom:6px}#meny button{width:100%;background:var(--fane)}
 #figur{display:flex;align-items:flex-end;gap:6px;margin-top:4px}
@@ -75,7 +76,7 @@ main{position:relative;background:#fff;margin-inline:calc(var(--kant)*-1);paddin
 @media(max-width:379px){#bar button{padding-inline:13px;font-size:15px}h1{font-size:36px}#tabs button{font-size:15px}}
 </style>
 <div id="side">
-<header id="bar"><h1><a href="#">Bucky</a></h1><button id="login" hidden>Logg inn med Google</button>
+<header id="bar"><h1><a href="#">Bucky</a></h1><button id="login" hidden>Logg inn</button>
 <div id="kontoboks" hidden><button id="konto" aria-haspopup="true" aria-expanded="false" aria-controls="meny"></button>
 <div id="meny" hidden><span class="rund" id="m-rund" aria-hidden="true"></span><p id="m-navn"></p><p id="m-mail"></p><button id="bytt">Bytt konto</button><button id="logout">Logg ut</button></div></div></header>
 <section id="figur" aria-label="Status">
@@ -146,6 +147,20 @@ main{position:relative;background:#fff;margin-inline:calc(var(--kant)*-1);paddin
 </style>
 <ul id="list"></ul>
 <div id="empty" hidden><h2 id="e-h"></h2><p id="e-p"></p><div id="ideas"></div></div>
+<style>
+#velkommen{display:grid;gap:18px;padding:clamp(4px,1vw,12px)}#velkommen>p{max-width:56ch;font-size:clamp(17px,1.6vw,19px)}
+#start{justify-self:start;min-height:56px;border-radius:28px;padding-inline:28px;font-size:18px}#velkommen .liten{font-size:15px;color:var(--soft);margin-top:-8px}
+#eks{list-style:none;margin:0;padding:0;display:grid;gap:10px}#eks li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:0 12px;align-items:center;padding:12px 16px;border-radius:22px;background:var(--lys)}
+#eks li:last-child{background:var(--vann)}#eks i{grid-row:1/3;width:34px;height:34px;border:4px solid var(--blå);border-radius:50%;display:grid;place-items:center}#eks li:last-child i{background:var(--blå)}#eks b{font-weight:800;font-size:18px}#eks span{color:var(--soft);font-size:15px}
+</style>
+<section id="velkommen" hidden>
+<h2 class="tittel">Lag en bucket list med vennene dine</h2>
+<p>Samle alt dere har lyst til å gjøre i en bøtte. Inviter hvem du vil, kryss av når noe er gjort, og ta vare på minnene.</p>
+<button class="go" id="start">Lag din første bøtte</button>
+<p class="liten">Det er gratis. Du logger inn med Google-kontoen din, og bøtta er privat til du deler den.</p>
+<h3>Slik kan den se ut</h3>
+<ul id="eks"><li><i></i><b>Sove i hengekøye</b><span>Til sommeren · 3 er med</span></li><li><i></i><b>Lage ramen fra bunnen</b><span>Når som helst · 2 er med</span></li><li><i><svg width="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-label="Gjort"><path d="M5 13l5 5L20 7"/></svg></i><b>Bade i sjøen i januar</b><span>«Aldri igjen. Jo, neste år.»</span></li></ul>
+</section>
 <section id="hjem" hidden>
 <h2 class="tittel">Mine bøtter</h2>
 <form id="ny"><label>Lag en ny bøtte<input id="ny-navn" maxlength="80" required autocomplete="off" placeholder="F.eks. Sommeren 2027"></label><button class="go">Lag bøtte</button></form>
