@@ -20,7 +20,8 @@ const fmt=NÅR.tekst;
 const str=v=>typeof v==='string'?v:'';
 const joined=d=>Object.keys(d.joined||{}).filter(k=>str(d.joined[k]));
 const note=t=>{$('note').textContent=t;$('note').hidden=!t};
-function toast(m,fn){$('t-m').textContent=m;undoFn=fn||null;$('undo').hidden=!fn;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,fn?8000:4500)}
+document.addEventListener('close',()=>{const d=[...document.querySelectorAll('dialog[open]')].pop()||document.body;if($('toast').parentNode!==d)d.append($('toast'))},true);
+function toast(m,fn){([...document.querySelectorAll('dialog[open]')].pop()||document.body).append($('toast'));$('t-m').textContent=m;undoFn=fn||null;$('undo').hidden=!fn;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,fn?8000:4500)}
 // Én skriving om gangen per punkt
 function save(id,fn,lid=LID){
   const p=(chain[id]||Promise.resolve()).then(()=>fn(FB.doc(db,ROT,'lists',lid,'items',id)));
@@ -368,20 +369,31 @@ $('ny').onsubmit=async e=>{e.preventDefault();const name=$('ny-navn').value.trim
 
 // ---- Deling (bare eieren) ----
 const INFO={none:T('Bare du og de du inviterer, kan åpne bøtta.'),view:T('Alle som får lenken, kan se bøtta og fornavnene til dem som er med. De trenger ikke logge inn. Innloggede ser også Google-bilde, fullt navn og hvem som er inne.'),edit:T('Alle som får lenken og logger inn med Google, kan endre og slette ting i bøtta, og ser hvem som er med og inne.')};
-function delInfo(){$('link').value=liste.link;$('link-info').textContent=INFO[liste.link]||''}
-let folkNå=[];
-function folk(l){
-  folkNå=l;const id=LID;
-  $('people').replaceChildren(...l.map(({m,d})=>{const li=document.createElement('li'),s=document.createElement('span'),v=document.createElement('select'),b=document.createElement('button');
-    s.textContent=m;v.setAttribute('aria-label',T('Tilgang for {0}',m));
-    for(const [k,t] of [...Object.entries(ROLLE),...(d.uid?[['eier',T('Gjør til eier')]]:[]),['bort',T('Fjern tilgang')]])v.add(new Option(t,k));v.value=d.role;
-    v.onchange=async()=>{const n=v.value;try{
-      if(n==='bort'){await fjern(id,m);if(d.uid)FB.deleteDoc(D('lists',id,'profiles',d.uid)).catch(()=>{})}
-      else if(n==='eier'){if(await spør(T('Gi bort bøtta?'),T('{0} blir eier og bestemmer hvem som har tilgang. Du kan fortsatt redigere.',m),T('Gjør til eier')))await giBort(id,m,d);else v.value=d.role}
-      else{await FB.updateDoc(D('lists',id,'people',m),{role:n});if(n==='edit')for(const x of foresp)if(x.d.email===m)FB.deleteDoc(D('lists',id,'requests',x.id)).catch(()=>{})}}catch{v.value=d.role;fail()}};
-    b.className='kop';b.textContent=T('Kopier invitasjon');b.onclick=()=>kopier(T('Hei! Jeg har delt bøtta «{0}» med deg i Bucky. Logg inn med {1} her: {2}',liste.name,m,url(id)),T('Invitasjonen er kopiert. Lim den inn i en melding.'));
-    li.append(s,v,b);return li}));
+function delInfo(){for(const b of $('link').children)b.setAttribute('aria-pressed',b.dataset.v===liste.link);$('link-info').textContent=INFO[liste.link]||''}
+let folkNå=[],delId=null,delApen=null,nyRolle='edit',nyInvitert=null;
+const chip=(t,på,fn,k='e-chip')=>{const b=document.createElement('button');b.type='button';b.className=k;b.textContent=t;if(på!==null)b.setAttribute('aria-pressed',på);b.onclick=fn;return b};
+const PIL='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L16 12L9 19"/></svg>';
+// Én linje om gangen er åpen: «inviter» eller en e-postadresse
+function delÅpne(k){delApen=delApen===k?null:k;tegnDel();if(delApen==='inviter')$('mail').focus({preventScroll:true});$('s-folk').querySelector('[aria-expanded=true]')?.closest('.e-rad').scrollIntoView({block:'nearest'})}
+function tegnDel(){
+  const id=delId,inv=delApen==='inviter';$('acc').classList.toggle('apen',inv);$('inviter').setAttribute('aria-expanded',inv);$('invite-inn').hidden=!inv;
+  $('rolle').replaceChildren(...Object.entries(ROLLE).map(([k,t])=>chip(t,k===nyRolle,()=>{nyRolle=k;tegnDel()})));
+  const jeg=person(me,user?.displayName||myName()),fjes=(p)=>{const f=document.createElement('span');f.className='rund';f.setAttribute('aria-hidden','true');f.style.background=farge(p.id);ansikt(f,p.navn,p.bilde);return f},tekst=(b,s)=>{const t=document.createElement('span'),x=document.createElement('b'),y=document.createElement('small');x.textContent=b;y.textContent=s;t.append(x,y);return t},rolle=t=>{const r=document.createElement('span');r.className='p-rolle';r.textContent=t;return r};
+  const eier=document.createElement('li');eier.className='p-eier';eier.append(fjes({...jeg,bilde:jeg.bilde||user?.photoURL}),tekst(jeg.navn,mail()),rolle(T('Eier')));
+  $('people').replaceChildren(eier,...folkNå.map(({m,d})=>{
+    const på=delApen===m,p=person(d.uid||m,str(d.name)||m),li=document.createElement('li'),k=document.createElement('button');li.className='e-rad';li.dataset.m=m;k.type='button';k.className='e-linje';k.setAttribute('aria-expanded',på);
+    k.append(fjes(p),tekst(p.navn,p.navn===m?T('Invitert'):m),rolle(ROLLE[d.role]||''));k.insertAdjacentHTML('beforeend',PIL);k.onclick=()=>delÅpne(m);li.append(k);if(!på)return li;
+    const inn=document.createElement('div'),r1=document.createElement('div'),r2=document.createElement('div');inn.className='e-inn';r1.className=r2.className='s-rad';r1.setAttribute('role','group');r1.setAttribute('aria-label',T('Tilgang for {0}',m));
+    r1.append(...Object.entries(ROLLE).map(([n,t])=>chip(t,n===d.role,async()=>{if(n===d.role)return;try{await FB.updateDoc(D('lists',id,'people',m),{role:n});if(n==='edit')for(const x of foresp)if(x.d.email===m)FB.deleteDoc(D('lists',id,'requests',x.id)).catch(()=>{})}catch{fail()}})));
+    r2.append(chip(T('Kopier invitasjon'),null,()=>kopier(T('Hei! Jeg har delt bøtta «{0}» med deg i Bucky. Logg inn med {1} her: {2}',liste.name,m,url(id)),T('Invitasjonen er kopiert. Lim den inn i en melding.')),'e-chip lys'));
+    if(d.uid)r2.append(chip(T('Gjør til eier'),null,async()=>{if(await spør(T('Gi bort bøtta?'),T('{0} blir eier og bestemmer hvem som har tilgang. Du kan fortsatt redigere.',m),T('Gjør til eier')))try{await giBort(id,m,d)}catch{fail()}},'e-chip lys'));
+    r2.append(chip(T('Fjern tilgang'),null,async()=>{try{await fjern(id,m);if(d.uid)FB.deleteDoc(D('lists',id,'profiles',d.uid)).catch(()=>{})}catch{fail()}},'e-chip lys roed'));
+    inn.append(r1,r2);li.append(inn);return li}));
 }
+function folk(l){folkNå=l;
+  // En ny invitert åpnes og rulles fram
+  if(nyInvitert&&l.some(x=>x.m===nyInvitert)){delApen=nyInvitert;nyInvitert=null;tegnDel();const fram=()=>$('people').querySelector('[aria-expanded=true]')?.closest('li').scrollIntoView({block:'nearest'});fram();setTimeout(fram,340);return}
+  if(delApen&&delApen!=='inviter'&&!l.some(x=>x.m===delApen))delApen=null;tegnDel()}
 async function fjern(id,m){const b=FB.writeBatch(db);b.delete(D('lists',id,'people',m));b.delete(D('invites',m,'lists',id));await b.commit()}
 async function giBort(id,m,d){
   const b=FB.writeBatch(db);
@@ -390,19 +402,29 @@ async function giBort(id,m,d){
   b.update(D('lists',id),{owner:d.uid,ownerName:str(d.name)||m.split('@')[0]});
   await b.commit();toast(T('Bøtta har fått ny eier.'));
 }
-$('share').onclick=()=>{const id=LID;delInfo();$('nytt-navn').value=str(liste.name);$('mail').value='';folk([]);
-  stoppFolk?.();stoppFolk=FB.onSnapshot(C('lists',id,'people'),s=>{if(id===LID)folk(s.docs.map(x=>({m:x.id,d:x.data()})))},()=>{});$('share-dlg').showModal()};
-$('share-dlg').addEventListener('close',()=>{stoppFolk?.();stoppFolk=null});
+const navnHøyde=()=>{const t=$('nytt-navn');t.style.height='auto';t.style.height=t.scrollHeight+'px'};
+// Navnet lagres når du er ferdig med å skrive
+let delNavn='';
+async function lagreNavn(){
+  const id=delId,før=delNavn,name=$('nytt-navn').value.replace(/\s+/g,' ').trim();if(!id||name===før)return;
+  if(!name){$('nytt-navn').value=før;navnHøyde();return}
+  delNavn=name;try{await FB.updateDoc(D('lists',id),{name});toast(T('Navnet er lagret.'))}catch{delNavn=før;fail()}
+}
+$('nytt-navn').oninput=navnHøyde;$('nytt-navn').onchange=lagreNavn;$('nytt-navn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}};
+$('inviter').onclick=()=>delÅpne('inviter');
+$('share').onclick=()=>{const id=delId=LID;delNavn=str(liste.name);delApen=null;nyRolle='edit';delInfo();$('nytt-navn').value=delNavn;$('mail').value='';folk([]);
+  const m=småBucky.cloneNode(true),n=items.length,t=n?items.filter(x=>x.d.done).length/n:1;m.querySelector('.v').style.transform=`translateY(${Math.round(172*t)}px)`;m.querySelector('.tv').style.opacity=t<.2?1:0;$('s-bucky').replaceChildren(m);
+  stoppFolk?.();stoppFolk=FB.onSnapshot(C('lists',id,'people'),s=>{if(id===LID)folk(s.docs.map(x=>({m:x.id,d:x.data()})))},()=>{});$('share-dlg').showModal();$('s-rull').scrollTop=0;navnHøyde()};
+$('share-dlg').addEventListener('close',()=>{lagreNavn();stoppFolk?.();stoppFolk=null;delId=null});
 $('share-close').onclick=()=>$('share-dlg').close();
 $('mail').oninput=()=>$('mail').setCustomValidity('');
 const siMail=t=>{$('mail').setCustomValidity(t);$('mail').reportValidity()};
 $('invite').onsubmit=async e=>{e.preventDefault();const id=LID,m=$('mail').value.trim().toLowerCase();if(!m||m.includes('/'))return;
   if(m===mail())return siMail(T('Du eier allerede bøtta.'));
   if(folkNå.some(x=>x.m===m))return siMail(T('Allerede invitert. Endre tilgangen i listen under.'));
-  try{const b=FB.writeBatch(db);b.set(D('lists',id,'people',m),{role:$('rolle').value,at:Date.now()});b.set(D('invites',m,'lists',id),{at:Date.now()});for(const x of foresp)if(x.d.email===m)b.delete(D('lists',id,'requests',x.id));await b.commit();$('mail').value=''}catch{siMail(T('Ble ikke lagret. Prøv igjen.'))}};
-$('link').onchange=async()=>{const v=$('link').value;$('link-info').textContent=INFO[v];try{await FB.updateDoc(D('lists',LID),{link:v})}catch{delInfo();fail()}};
+  nyInvitert=m;try{const b=FB.writeBatch(db);b.set(D('lists',id,'people',m),{role:nyRolle,at:Date.now()});b.set(D('invites',m,'lists',id),{at:Date.now()});for(const x of foresp)if(x.d.email===m)b.delete(D('lists',id,'requests',x.id));await b.commit();$('mail').value='';toast(T('{0} er invitert.',m));}catch{nyInvitert=null;delApen='inviter';tegnDel();$('mail').value=m;siMail(T('Ble ikke lagret. Prøv igjen.'))}};
+$('link').onclick=async e=>{const v=e.target.closest('[data-v]')?.dataset.v;if(!v||v===liste.link)return;try{await FB.updateDoc(D('lists',LID),{link:v})}catch{delInfo();fail()}};
 $('kopier').onclick=()=>kopier(url(LID),liste.link==='none'?T('Lenken er kopiert. Bare inviterte kan åpne den.'):T('Lenken er kopiert.'));
-$('omdop').onsubmit=async e=>{e.preventDefault();const name=$('nytt-navn').value.trim();if(!name)return;try{await FB.updateDoc(D('lists',LID),{name});toast(T('Navnet er lagret.'))}catch{fail()}};
 $('slett').onclick=async()=>{const id=LID,navn=liste.name;
   if(!await spør(T('Slette bøtta?'),T('«{0}» og alt i den blir borte for alle. Det kan ikke angres.',navn),T('Slett for godt')))return;
   try{
